@@ -178,6 +178,7 @@ m('sec.container','SEC','security','ac_sec_container_v2.html','truck',L('貨櫃�
 m('sec.attendance','SEC','security','ac_sec_attendance_v2.html','clock',L('保安出勤','Guard attendance','វត្តមានសន្តិសុខ'),L('班別、排班與出勤核對','Shifts, schedules and attendance','វេន កាលវិភាគ និងវត្តមាន')),
 m('sec.commute','SEC','security','ac_sec_commute_v2.html','car',L('通勤與門禁','Commute & gate logs','ធ្វើដំណើរ និងកំណត់ត្រាច្រក'),L('汽車、機車、出入及遲到紀錄','Cars, motorbikes, gate and late logs','រថយន្ត ម៉ូតូ ច្រក និងមកយឺត')),
 m('sec.fire','SEC','security','ac_sec_fire_v1.html','flame',L('消防設施','Fire safety','ឧបករណ៍អគ្គិភ័យ'),L('設備總表、檢查、期限與位置','Equipment, inspections, expiry and map','ឧបករណ៍ ការត្រួតពិនិត្យ កាលកំណត់ និងទីតាំង')),
+m('sec.gatelog','SEC','security','ac_sec_gate_v1.html','car',L('人員車輛出入','People & vehicle in/out','ចេញចូលមនុស្ស និងយានយន្ត'),L('A／B 倉、堆高機、大門：日期、人、部門、時間、類型','Warehouse A/B, forklift and gate: date, person, dept, time, type','ឃ្លាំង A/B ឡានលើក និងច្រក')),
 m('sec.personnel','SEC','security','ac_sec_personnel_v1.html','users',L('保安人員','Security personnel','បុគ្គលិកសន្តិសុខ'),L('名冊、人員異動與排班資料','Roster, personnel changes and schedules','បញ្ជីឈ្មោះ ការផ្លាស់ប្តូរ និងវេន')),
 m('sec.expense','SEC','finance','ac_sec_expense_v1.html','receipt',L('保安費用','Security expenses','ចំណាយសន្តិសុខ'),L('保安費用原始帳；保留來源核對','Original security ledger; source retained','បញ្ជីចំណាយសន្តិសុខដើម និងប្រភព')),
 m('gc.temperature','GASCHECK','environment','ac_gascheck_temperature_v2.html','thermometer',L('溫濕度管理','Temperature & humidity','សីតុណ្ហភាព និងសំណើម'),L('四區、AM／PM、異常與趨勢','Four zones, AM/PM, alerts and trends','តំបន់បួន ព្រឹក/រសៀល បញ្ហា និងនិន្នាការ')),
@@ -695,7 +696,7 @@ function adaptOriginalRows(id,packets){
 
 const SOURCE_TOOLS={
   'sec.patrol':['patrol'],'sec.cctv':['cctv'],'sec.container':['container'],'sec.attendance':['attendance'],
-  'sec.commute':['commute'],'sec.fire':['fire'],'sec.personnel':['personnel'],'sec.expense':['expense'],
+  'sec.commute':['commute'],'sec.fire':['fire'],'sec.personnel':['personnel'],'sec.gatelog':['gatelog'],'sec.expense':['expense'],
   'gc.temperature':['temperature'],'gc.cleaning':['cleaning'],'gc.ehs':['ehs'],
   'gc.dormitory':['dormitory','dormitory_inspections','dormitory_violations'],
   'gc.asset':['asset'],'gc.keymovement':['keymovement'],'gc.waterdrum':['waterdrum'],
