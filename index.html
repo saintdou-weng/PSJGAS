@@ -163,7 +163,7 @@ main.is-original{padding-top:12px}
 @media(max-width:640px){.ann-card{grid-template-columns:1fr}.ann-month{grid-template-columns:60px 24px 1fr}}
 </style><style id="ga-stability-v1">.ga-source-status{cursor:pointer;font:inherit;text-align:left}.ga-source-status:focus-visible{outline:2px solid #087f72}.source-list-row:has([data-source-retry]){grid-template-columns:minmax(0,1fr) auto auto auto auto}@media(max-width:720px){.source-list-row:has([data-source-retry]){grid-template-columns:minmax(0,1fr) auto;gap:6px}.source-list-row [data-source-retry]{justify-self:start}}</style>
 </head>
-<body><a class="skip" href="#main">跳至內容 · Skip to content</a><div class="ga-wallpaper" aria-hidden="true"></div><div id="app"></div><noscript>請啟用 JavaScript 使用總務工作台。<a href="./legacy.html">開啟原稽核評鑑</a></noscript><dialog id="dialog"></dialog><div id="toast" role="status" aria-live="polite"></div><script type="module">
+<body><a class="skip" href="#main">跳至內容 · Skip to content</a><div class="ga-wallpaper" aria-hidden="true"></div><div id="app"><section id="gaBoot" style="margin:24px;padding:18px;border:1px solid #a7bacb;border-radius:14px;background:#f8fafc;color:#14283b"><h2>VRT · 總務工作台 / General Affairs</h2><p id="gaBootText">正在啟動 / Starting…</p><button type="button" onclick="location.reload()">重新載入 / Reload</button> <a href="./legacy.html">原總務入口 / Original workspace</a></section></div><noscript>請啟用 JavaScript 使用總務工作台。<a href="./legacy.html">開啟原稽核評鑑</a></noscript><dialog id="dialog"></dialog><div id="toast" role="status" aria-live="polite"></div><script type="module">
 const L=(zh,en,km)=>({zh,en,km});
 const SOURCES={SEC:{name:'SEC',repo:'ac-gas-sec',url:'https://saintdou-weng.github.io/ac-gas-sec/',color:'#2563eb'},GASCHECK:{name:'GasCheck',repo:'ac-gascheck',url:'https://saintdou-weng.github.io/ac-gascheck/ac_gascheck_portal_v1.html',color:'#0d8074'},GASEXP:{name:'GASExp',repo:'ac-ga-exp',url:'https://saintdou-weng.github.io/ac-ga-exp/',color:'#8760c8'},PSJGA:{name:'PSJGA',repo:'PSJGAS',url:'https://saintdou-weng.github.io/PSJGAS/',color:'#b45309'}};
 const GROUPS=[
@@ -1789,16 +1789,19 @@ function sourceToolbar(){
   <div class="cloud-actions">${auth?button(T('更新資料','Refresh records','ធ្វើបច្ចុប្បន្នភាព'),'source-refresh','refresh','small',refreshingSources?'disabled':''):button(T('連線／配對','Connect / pair','ភ្ជាប់ឧបករណ៍'),'cloud-settings','link','primary small')}${auth?button(T('連線設定','Connection settings','ការកំណត់ការតភ្ជាប់'),'cloud-settings','link','small'):''}</div>
   </section>`;
 }
-let sourcePaint=false,refreshingSources=false,sourceRunning=0,hadSourceAccess=false;
+let sourcePaint=false,refreshingSources=false,sourceRunning=0,hadSourceAccess=false,gaManualPeriod=false;const gaLatest=new Map();
 const sourceJobs=new Map();
 const sourceRelevant=()=>!state.workspace&&state.route!=='modules'&&state.route!=='architecture'&&state.route!=='annual'&&state.route!=='history'&&state.route!=='status';
+function gaRememberLatest(){const max=todayICT();for(const m of sourceModules()){const v=sourceReader.getView(m.id,sourceRange());for(const r of v.rows||[]){const date=String((['month','year'].includes(state.mode)&&r.reportDate)||r.date||'').slice(0,10);if(validDate(date)&&date<=max&&date>(gaLatest.get(m.id)||''))gaLatest.set(m.id,date)}}}
+function gaUseLatest(){const dates=sourceModules().map(m=>gaLatest.get(m.id)).filter(Boolean).sort(),d=dates.at(-1);if(d)state.ref=d;return !!d}
 function sourceSchedulePaint(){
+  gaRememberLatest();
   if(sourcePaint)return;
   sourcePaint=true;
   setTimeout(()=>{
     sourcePaint=false;if(!sourceRelevant())return;
     if(document.activeElement?.matches?.('[data-filter=query]')){const slot=document.querySelector('#cloud-slot');if(slot)slot.innerHTML=sourceToolbar();return;}
-    render();
+    if(!gaManualPeriod&&sourceCoverage().busy===0&&!rows().length)gaUseLatest();render();
   },180);
 }
 function loadCurrentSources({force=false,only=null}={}){
@@ -2079,7 +2082,7 @@ function route(path,{write=true}={}){
   dialog.close();
   if(same){setMenu(false);return;}
   state.workspace=next.workspace;state.route=next.name;state.module=next.mod;state.menu=false;state.page=1;state.selected.clear();
-  state.group=GROUPS.some(g=>g.id===next.name)?next.name:'all';state.status='all';state.kind=next.mod==='sec.container'&&!next.workspace?'truck':'all';state.query='';state.source='all';
+  state.group=GROUPS.some(g=>g.id===next.name)?next.name:'all';state.status='all';state.kind=next.mod==='sec.container'&&!next.workspace?'truck':'all';state.query='';state.source='all';gaManualPeriod=false;gaUseLatest();
   if(write)(history.pushState||history.replaceState).call(history,null,'','#'+next.path);
   render();window.scrollTo(0,0);
 }
@@ -2137,7 +2140,7 @@ async function action(a,el={}){
   }
   if(a==='sources'||a==='records'){route(a);return;}
   if(['pending','abnormal','completed'].includes(a)){route(a==='pending'?'tasks':'records');state.status=a;render();return;}
-  if(a==='previous'||a==='next'||a==='today'){state.ref=a==='today'?todayICT():shiftPeriod(state.mode,state.ref,a==='previous'?-1:1);state.page=1;state.selected.clear();render();return;}
+  if(a==='previous'||a==='next'||a==='today'){gaManualPeriod=a!=='today';if(a==='today'){gaRememberLatest();if(!gaUseLatest())state.ref=todayICT()}else state.ref=shiftPeriod(state.mode,state.ref,a==='previous'?-1:1);state.page=1;state.selected.clear();render();return;}
   if(a==='page-next'||a==='page-prev'){state.page+=a==='page-next'?1:-1;render();return;}
   if(a==='chart-period'){
     const m=el.dataset.chartMonth,f=el.dataset.chartFrom,t0=el.dataset.chartTo,list=rows().filter(r=>m?r.date.startsWith(m):r.date>=f&&r.date<=t0);
@@ -2145,16 +2148,16 @@ async function action(a,el={}){
   }
   if(a==='detail-prev'||a==='detail-next'){drawerIndex+=a==='detail-next'?1:-1;drawRecord();return;}
 }
-document.addEventListener('click',e=>{const lang=e.target.closest('[data-lang]');if(lang){state.lang=lang.dataset.lang;storage.set('lang',state.lang);render();return;}const period=e.target.closest('[data-period]');if(period){state.mode=period.dataset.period;state.page=1;state.selected.clear();render();return;}const tab=e.target.closest('[data-detail-tab]');if(tab){drawerTab=tab.dataset.detailTab;drawRecord();return;}const cmdRecord=e.target.closest('[data-command-record]');if(cmdRecord){const key=cmdRecord.dataset.commandRecord,found=eventRows(sources()).find(r=>recordKey(r)===key);if(found){route(found.module+'/records');state.ref=found.date;state.kind='all';render();recordDialog(key);}return;}const routeEl=e.target.closest('[data-route]');if(routeEl){e.preventDefault();route(routeEl.dataset.route);return;}const actionEl=e.target.closest('[data-action]');if(actionEl){e.preventDefault();action(actionEl.dataset.action,actionEl);return;}const record=e.target.closest('[data-record]');if(record)recordDialog(record.dataset.record);});
+document.addEventListener('click',e=>{const lang=e.target.closest('[data-lang]');if(lang){state.lang=lang.dataset.lang;storage.set('lang',state.lang);render();return;}const period=e.target.closest('[data-period]');if(period){gaRememberLatest();state.mode=period.dataset.period;gaManualPeriod=false;gaUseLatest();state.page=1;state.selected.clear();render();return;}const tab=e.target.closest('[data-detail-tab]');if(tab){drawerTab=tab.dataset.detailTab;drawRecord();return;}const cmdRecord=e.target.closest('[data-command-record]');if(cmdRecord){const key=cmdRecord.dataset.commandRecord,found=eventRows(sources()).find(r=>recordKey(r)===key);if(found){route(found.module+'/records');state.ref=found.date;state.kind='all';render();recordDialog(key);}return;}const routeEl=e.target.closest('[data-route]');if(routeEl){e.preventDefault();route(routeEl.dataset.route);return;}const actionEl=e.target.closest('[data-action]');if(actionEl){e.preventDefault();action(actionEl.dataset.action,actionEl);return;}const record=e.target.closest('[data-record]');if(record)recordDialog(record.dataset.record);});
 let searchTimer;document.addEventListener('input',e=>{if(e.target.id==='command-input')updateCommand(e.target.value);if(e.target.dataset.filter==='query'){state.query=e.target.value;clearTimeout(searchTimer);const pos=e.target.selectionStart;searchTimer=setTimeout(()=>{state.page=1;state.selected.clear();render();const input=document.querySelector('[data-filter=query]');if(input){input.focus();input.setSelectionRange(pos,pos);}},150);}});
-document.addEventListener('change',e=>{const f=e.target.dataset.filter;if(!f)return;const v=e.target.value;if(f==='ledger-module'){if(v)route(v+'/records');return;}if(f==='date'||f==='week'){if(!v)return;try{periodRange('day',v);}catch{return;}state.ref=v;}else if(f==='year'){state.ref=v+'-'+(state.mode==='year'?'01':state.ref.slice(5,7))+'-01';}else if(f==='month'){state.ref=state.ref.slice(0,4)+'-'+v.padStart(2,'0')+'-01';}else state[f]=v;state.page=1;state.selected.clear();render();});
+document.addEventListener('change',e=>{const f=e.target.dataset.filter;if(!f)return;const v=e.target.value;if(f==='ledger-module'){if(v)route(v+'/records');return;}if(['date','week','year','month'].includes(f))gaManualPeriod=true;if(f==='date'||f==='week'){if(!v)return;try{periodRange('day',v);}catch{return;}state.ref=v;}else if(f==='year'){state.ref=v+'-'+(state.mode==='year'?'01':state.ref.slice(5,7))+'-01';}else if(f==='month'){state.ref=state.ref.slice(0,4)+'-'+v.padStart(2,'0')+'-01';}else state[f]=v;state.page=1;state.selected.clear();render();});
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();command();}if(e.key==='Escape'&&state.menu)setMenu(false);if(e.key==='Enter'&&e.target.matches('tr[data-record]'))recordDialog(e.target.dataset.record);if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-action=chart-period]')){e.preventDefault();action('chart-period',e.target)}});
 dialog.addEventListener('click',e=>{if(e.target===dialog){const rect=dialog.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close();}});
 const start=decodeRoute(location.hash.slice(1));
 if(start){state.route=start.name;state.workspace=start.workspace;state.module=start.mod;state.kind=start.mod==='sec.container'&&!start.workspace?'truck':'all';state.group=GROUPS.some(g=>g.id===start.name)?start.name:'all';}
 window.addEventListener('pointerdown',e=>{if(innerWidth<=850&&e.target.closest('.topbar [data-action="menu"],.mobile-nav [data-action="menu"]'))e.stopPropagation();},true);
 window.addEventListener('click',e=>{if(innerWidth<=850&&e.target.closest('.topbar [data-action="menu"],.mobile-nav [data-action="menu"]')){e.preventDefault();e.stopImmediatePropagation();setMenu(!state.menu);}},true);
-render();void cloudUI.start(location.hash);
+try{render();document.documentElement.dataset.gaBoot='ready';Promise.resolve(cloudUI.start(location.hash)).catch(e=>toast(T('連線啟動失敗，請從連線設定重試','Connection startup failed; retry from settings','ការតភ្ជាប់បរាជ័យ')))}catch(e){console.error('PSJGAS startup',e);const boot=document.getElementById('gaBootText');if(boot)boot.textContent='啟動失敗，請重新載入或開原總務入口 / Startup failed; reload or open original workspace';else{const p=document.createElement('p');p.textContent='總務介面啟動失敗 / Workspace startup failed';app.prepend(p)}}
 function followLocation(){
   const h=location.hash.slice(1);
   if(h.startsWith('pair=')||h==='phone'){void cloudUI.start(location.hash);return;}
@@ -2173,5 +2176,5 @@ window.addEventListener('popstate',followLocation);
 <script src="https://saintdou-weng.github.io/ac-admin/shared/psj-keynote.js" defer></script>
 <script src="https://saintdou-weng.github.io/ac-admin/shared/vrt-shell.js" defer></script>
 <script src="https://saintdou-weng.github.io/PSJERP/cosmic-nav-v1.js?v=20261206.8" defer></script>
-<script src="https://saintdou-weng.github.io/ac-admin/shared/vrt-liquid-nav.js?v=20261206.4" defer></script>
+<script src="https://saintdou-weng.github.io/ac-admin/shared/vrt-liquid-nav.js?v=20261206.5" defer></script>
 </body></html>
