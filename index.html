@@ -1764,7 +1764,7 @@ const t=obj=>typeof obj==='string'?obj:obj?.[state.lang]||obj?.en||obj?.zh||'';
 const app=document.querySelector('#app'),dialog=document.querySelector('#dialog');
 const sourceReader=createOriginalReader();
 const sourceRange=()=>periodRange(state.mode,state.ref);
-const sourceModules=()=>MODULES.filter(m=>(!state.module||m.id===state.module)&&(state.group==='all'||m.group===state.group)&&(state.source==='all'||m.source===state.source));
+const sourceModules=()=>MODULES.filter(m=>m.id!=='ga.factorymap'&&(!state.module||m.id===state.module)&&(state.group==='all'||m.group===state.group)&&(state.source==='all'||m.source===state.source));
 function sourceCoverage(){
   const range=sourceRange(),items=sourceModules().map(m=>({m,...sourceReader.getView(m.id,range)}));
   return {items,total:items.length,ready:items.filter(v=>v.state==='ready').length,
@@ -1788,10 +1788,11 @@ function sourceToolbar(){
     c.busy?T('讀取中','Reading','កំពុងអាន')+' · '+c.ready+'/'+c.total:
     c.errors?T('部分來源未確認','Some sources unverified','ប្រភពខ្លះមិនទាន់ផ្ទៀងផ្ទាត់')+' · '+c.ready+'/'+c.total:
     T('已讀取原表','Source records loaded','បានអានតារាងដើម')+' · '+c.ready+'/'+c.total+(skipped?T('（'+skipped+' 筆原始紀錄缺日期，未列入）',' ('+skipped+' source rows without a date skipped)',' ('+skipped+')'):'');
+  const mapNote=!state.module?T(' · 廠區地圖獨立開啟',' · factory map opens separately',' · ផែនទីបើកដាច់ដោយឡែក'):'';
   const tone=!auth?'gray':c.errors||c.busy?'amber':'teal';
   const missing=c.items.filter(v=>v.state!=='ready').map(v=>t(v.m.name)).join(' · ');
   return `<section class="cloud-toolbar source-toolbar" aria-label="${T('原表狀態','Source status','ស្ថានភាពប្រភព')}">
-  <div class="cloud-toolbar-status">${I('database')}<div><strong>${T('原系統紀錄','Original records','កំណត់ត្រាដើម')}</strong> <button type="button" class="pill ${tone} ga-source-status" data-route="sources" title="${esc(missing||label)}" aria-label="${esc(label+(missing?' · '+missing:''))}"><span class="dot"></span>${esc(label)}</button>${c.at?' <small class="small-muted">· '+esc(sourceTime(c.at))+' ICT</small>':''}</div></div>
+  <div class="cloud-toolbar-status">${I('database')}<div><strong>${T('原系統紀錄','Original records','កំណត់ត្រាដើម')}</strong> <button type="button" class="pill ${tone} ga-source-status" data-route="sources" title="${esc(missing||label)}" aria-label="${esc(label+(missing?' · '+missing:''))}"><span class="dot"></span>${esc(label+mapNote)}</button>${c.at?' <small class="small-muted">· '+esc(sourceTime(c.at))+' ICT</small>':''}</div></div>
   <div class="cloud-actions">${auth?button(T('更新資料','Refresh records','ធ្វើបច្ចុប្បន្នភាព'),'source-refresh','refresh','small',refreshingSources?'disabled':''):button(T('連線／配對','Connect / pair','ភ្ជាប់ឧបករណ៍'),'cloud-settings','link','primary small')}${auth?button(T('連線設定','Connection settings','ការកំណត់ការតភ្ជាប់'),'cloud-settings','link','small'):''}</div>
   </section>`;
 }
@@ -2098,7 +2099,7 @@ function decodeRoute(path){
   if(typeof path!=='string')return null;
   const ledger=path.endsWith('/records'),name=ledger?path.slice(0,-8):path,mod=Object.hasOwn(MODULE_MAP,name)?name:null;
   if(ledger&&!mod||!Object.hasOwn(routeNames(),name))return null;
-  return {name,mod,workspace:ledger?null:mod,path};
+  if(mod==='ga.factorymap')return {name,mod,workspace:mod,path:name};return {name,mod,workspace:ledger?null:mod,path};
 }
 const currentPath=()=>state.module&&!state.workspace?state.route+'/records':state.route;
 function route(path,{write=true}={}){
