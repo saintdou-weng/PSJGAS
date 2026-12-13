@@ -1766,7 +1766,7 @@ const icons={grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',check:
 const I=name=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]||icons.grid}"/></svg>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const storage={get(k,f){try{return JSON.parse(localStorage.getItem('vrt_ga_shell_v1_'+k))??f;}catch{return f;}},set(k,v){try{localStorage.setItem('vrt_ga_shell_v1_'+k,JSON.stringify(v));return true;}catch{return false;}}};
-const state={lang:storage.get('lang','zh'),route:'overview',module:null,mode:'month',ref:todayICT(),group:'all',source:'all',status:'all',kind:'all',query:'',dataset:'empty',snapshot:null,menu:false,selected:new Set(),page:1,workspace:null};
+const state={lang:storage.get('lang','zh'),route:'home',module:null,mode:'month',ref:todayICT(),group:'all',source:'all',status:'all',kind:'all',query:'',dataset:'empty',snapshot:null,menu:false,selected:new Set(),page:1,workspace:null};
 if(!['zh','en','km'].includes(state.lang))state.lang='zh';
 const T=(zh,en,km)=>({zh,en,km})[state.lang]||en||zh;
 const t=obj=>typeof obj==='string'?obj:obj?.[state.lang]||obj?.en||obj?.zh||'';
@@ -1890,12 +1890,12 @@ const n=x=>new Intl.NumberFormat(state.lang==='zh'?'zh-TW':state.lang==='km'?'km
 const money=(amount,currency)=>new Intl.NumberFormat(state.lang==='zh'?'zh-TW':'en-US',{style:'currency',currency,maximumFractionDigits:2}).format(amount);
 const statusText=s=>({recorded:T('已登記','Recorded','បានកត់ត្រា'),pending:T('待核可','Awaiting approval','រង់ចាំអនុម័ត'),in_progress:T('處理中','In progress','កំពុងដំណើរការ'),abnormal:T('需注意','Needs attention','ត្រូវយកចិត្តទុកដាក់'),completed:T('已完成','Completed','បានបញ្ចប់'),rejected:T('已退件','Rejected','បានបដិសេធ')})[s]||s;
 const statusPill=s=>`<span class="pill ${{pending:'amber',in_progress:'blue',abnormal:'red',completed:'teal',rejected:'gray'}[s]||'gray'}"><span class="dot"></span>${esc(statusText(s))}</span>`;
-const routeNames=()=>({overview:T('總務總覽','Operations overview','ទិដ្ឋភាពទូទៅ'),tasks:T('待辦中心','Action center','កិច្ចការត្រូវធ្វើ'),records:T('全部紀錄','All records','កំណត់ត្រាទាំងអស់'),reports:T('分析報表','Reports & insights','របាយការណ៍ និងវិភាគ'),modules:T('功能總覽','All modules','មុខងារទាំងអស់'),sources:T('資料與連線','Data & connections','ទិន្នន័យ និងការតភ្ជាប់'),architecture:T('系統架構','System architecture','រចនាសម្ព័ន្ធប្រព័ន្ធ'),annual:T('總務年度活動','Yearly activities','សកម្មភាពប្រចាំឆ្នាំ'),history:T('總務歷史紀錄','GA history','ប្រវត្តិ GA'),status:T('工廠近況','Factory status','ស្ថានភាពរោងចក្រ'),...Object.fromEntries(GROUPS.map(g=>[g.id,t(g.name)])),...Object.fromEntries(MODULES.map(m=>[m.id,t(m.name)]))});
+const routeNames=()=>({home:T('首頁','Home','ទំព័រដើម'),overview:T('總務總覽','Operations overview','ទិដ្ឋភាពទូទៅ'),tasks:T('待辦中心','Action center','កិច្ចការត្រូវធ្វើ'),records:T('全部紀錄','All records','កំណត់ត្រាទាំងអស់'),reports:T('分析報表','Reports & insights','របាយការណ៍ និងវិភាគ'),modules:T('功能總覽','All modules','មុខងារទាំងអស់'),sources:T('資料與連線','Data & connections','ទិន្នន័យ និងការតភ្ជាប់'),architecture:T('系統架構','System architecture','រចនាសម្ព័ន្ធប្រព័ន្ធ'),annual:T('總務年度活動','Yearly activities','សកម្មភាពប្រចាំឆ្នាំ'),history:T('總務歷史紀錄','GA history','ប្រវត្តិ GA'),status:T('工廠近況','Factory status','ស្ថានភាពរោងចក្រ'),...Object.fromEntries(GROUPS.map(g=>[g.id,t(g.name)])),...Object.fromEntries(MODULES.map(m=>[m.id,t(m.name)]))});
 function button(label,action,icon,cls='',extra=''){return `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${icon?I(icon):''}${label}</button>`;}
 function link(label,url,cls='btn',icon='external'){return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${I(icon)}${label}</a>`;}
 function nav(route,icon,name,badge=''){return `<button class="nav-btn ${state.route===route?'active':''}" data-route="${route}" ${state.route===route?'aria-current="page"':''}>${I(icon)}<span>${esc(name)}</span>${badge?`<span class="nav-count">${badge}</span>`:''}</button>`;}
 function areaNavigation(){return GROUPS.map(g=>`<section class="nav-group" aria-label="${esc(t(g.name))}"><div class="nav-caption">${esc(t(g.name))}</div>${MODULES.filter(m=>m.group===g.id).map(m=>nav(m.id,m.icon,t(m.name))).join('')}</section>`).join('');}
-function sideContent(){return `<button type="button" class="ga-menu-close" data-action="menu-close" aria-label="${T('關閉選單','Close menu','បិទម៉ឺនុយ')}">×</button><a class="brand" href="#overview" data-route="overview"><span class="brand-mark">VRT</span><span><strong>${T('總務工作台','General Affairs','កិច្ចការទូទៅ')}</strong><small>GENERAL AFFAIRS</small></span></a><div class="nav-caption">${T('工作空間','Workspace','កន្លែងធ្វើការ')}</div>${nav('overview','grid',routeNames().overview)}${nav('tasks','clipboard',routeNames().tasks)}${nav('records','file',routeNames().records)}${nav('reports','chart',routeNames().reports)}${nav('annual','layers',routeNames().annual)}${nav('history','clock',routeNames().history)}${nav('status','file',routeNames().status)}<a class="nav-btn legacy-nav" href="https://saintdou-weng.github.io/ac-ga-exp/facility.html" target="_blank" rel="noopener noreferrer">${I('wrench')}<span>${T('工務設備紀錄','Facility log','កំណត់ត្រាឧបករណ៍')}</span></a>${areaNavigation()}<div class="nav-caption">${T('管理工具','Administration','ឧបករណ៍គ្រប់គ្រង')}</div>${nav('sources','database',routeNames().sources)}${nav('architecture','link',routeNames().architecture)}<a class="nav-btn legacy-nav" href="./legacy.html" target="_blank" rel="noopener noreferrer">${I('external')}<span>${T('原稽核評鑑','Compliance assessment','ការវាយតម្លៃអនុលោមភាព')}</span></a><div class="nav-foot"><div class="nav-rule"></div><strong>Vantage River Textiles</strong><br>Sihanoukville · Cambodia<br><span>${T('總務工作台 v1.4.3','GA workspace v1.4.3','កិច្ចការទូទៅ v1.3')}</span></div>`;}
+function sideContent(){return `<button type="button" class="ga-menu-close" data-action="menu-close" aria-label="${T('關閉選單','Close menu','បិទម៉ឺនុយ')}">×</button><a class="brand" href="#home" data-route="home"><span class="brand-mark">VRT</span><span><strong>${T('總務工作台','General Affairs','កិច្ចការទូទៅ')}</strong><small>GENERAL AFFAIRS</small></span></a><div class="nav-caption">${T('工作空間','Workspace','កន្លែងធ្វើការ')}</div>${nav('home','grid',routeNames().home)}${nav('overview','grid',routeNames().overview)}${nav('tasks','clipboard',routeNames().tasks)}${nav('records','file',routeNames().records)}${nav('reports','chart',routeNames().reports)}${nav('annual','layers',routeNames().annual)}${nav('history','clock',routeNames().history)}${nav('status','file',routeNames().status)}<a class="nav-btn legacy-nav" href="https://saintdou-weng.github.io/ac-ga-exp/facility.html" target="_blank" rel="noopener noreferrer">${I('wrench')}<span>${T('工務設備紀錄','Facility log','កំណត់ត្រាឧបករណ៍')}</span></a>${areaNavigation()}<div class="nav-caption">${T('管理工具','Administration','ឧបករណ៍គ្រប់គ្រង')}</div>${nav('sources','database',routeNames().sources)}${nav('architecture','link',routeNames().architecture)}<a class="nav-btn legacy-nav" href="./legacy.html" target="_blank" rel="noopener noreferrer">${I('external')}<span>${T('原稽核評鑑','Compliance assessment','ការវាយតម្លៃអនុលោមភាព')}</span></a><div class="nav-foot"><div class="nav-rule"></div><strong>Vantage River Textiles</strong><br>Sihanoukville · Cambodia<br><span>${T('總務工作台 v1.4.3','GA workspace v1.4.3','កិច្ចការទូទៅ v1.3')}</span></div>`;}
 function topContent(){return `<button class="icon-button mobile-only" data-action="menu" aria-controls="ga-sidebar" aria-expanded="${state.menu}" aria-label="${T('開啟選單','Open menu','បើកម៉ឺនុយ')}"><span class="ga-vrt-logo" aria-hidden="true">VRT</span></button><div class="breadcrumbs">VRT <span> / </span><strong>${esc(routeNames()[state.route]||routeNames().overview)}</strong></div><button class="search-trigger" data-action="command" aria-label="${T('搜尋功能與紀錄','Search modules and records','ស្វែងរកមុខងារ និងកំណត់ត្រា')}">${I('search')}<span>${T('搜尋功能、紀錄…','Search modules, records…','ស្វែងរកមុខងារ កំណត់ត្រា…')}</span><kbd>⌘ K</kbd></button><button class="icon-button ga-theme-trigger" data-action="appearance" aria-haspopup="dialog" aria-label="${T('背景與色彩','Background & colour','ផ្ទៃខាងក្រោយ និងពណ៌')}" title="${T('背景與色彩','Background & colour','ផ្ទៃខាងក្រោយ និងពណ៌')}">🎨</button><div class="langs" aria-label="Language">${[['zh','中'],['en','EN'],['km','ខ្មែរ']].map(([l,label])=>`<button data-lang="${l}" class="${state.lang===l?'on':''}" aria-pressed="${state.lang===l}">${label}</button>`).join('')}</div><span class="avatar" title="VRT General Affairs">GA</span>`;}
 function mobileContent(){return `${[['overview','grid'],['tasks','clipboard'],['records','file'],['reports','chart'],['menu','menu']].map(([r,i])=>`<button ${r==='menu'?'data-action="menu" aria-controls="ga-sidebar" aria-expanded="'+state.menu+'"':'data-route="'+r+'"'} class="${state.route===r||r==='menu'&&state.module?'on':''}">${I(i)}<span>${r==='menu'?T('業務選單','Modules','មុខងារ'):routeNames()[r]}</span></button>`).join('')}`;}
 function footer(){return `<span>VRT · General Affairs Workspace · v1.3</span><span>${T('業務日期 · Asia/Phnom_Penh · 資料可追溯','Business date · Asia/Phnom_Penh · traceable data','ថ្ងៃប្រតិបត្តិការ · Asia/Phnom_Penh · ទិន្នន័យអាចតាមដាន')}</span>`;}
@@ -2086,7 +2086,9 @@ function annualPage(){
   <div class="ann-foot">${T('相關：','Related: ','')}<a href="https://saintdou-weng.github.io/ac-ga-exp/facility.html" target="_blank" rel="noopener">⚡ 工務設備紀錄（發電機／ATS）</a> · ${T('來源為 Paul 寄台北的 email 主旨與日期；金額為申請額。','Source: Paul’s emails to Taipei; amounts are requested budgets.','')}</div>`;
 }
 document.addEventListener('click',e=>{const tb=e.target.closest('[data-ann-tab]');if(tb){annTab=tb.dataset.annTab;annYear='all';render();window.scrollTo(0,0);return;}const y=e.target.closest('[data-ann-year]');if(y){annYear=y.dataset.annYear;render();return;}const im=e.target.closest('[data-ann-img]');if(im){openDialog(`<div class="dialog-head"><div><h2>${esc(im.alt)}</h2></div>${closeButton()}</div><div class="dialog-body"><img src="${im.src}" style="width:100%;border-radius:10px"></div>`);}});
+function homePage(){return '<div class="ga-home-menu"><div class="module-grid">'+[['overview','grid'],['tasks','clipboard'],['records','file'],['reports','chart'],['annual','layers'],['history','clock']].map(([k,i])=>`<button type="button" class="module-card" data-route="${k}" style="text-align:left;min-width:0"><span class="module-card-head"><span class="task-icon">${I(i)}</span><b>${esc(routeNames()[k])}</b></span></button>`).join('')+'</div>'+GROUPS.map(g=>`<h2 class="section-title">${I(g.icon)}${esc(t(g.name))}</h2><div class="module-grid">${MODULES.filter(m=>m.group===g.id).map(moduleCard).join('')}</div>`).join('')+'</div>';}
 function content(){
+  if(state.route==='home')return homePage();
   if(state.workspace)return workspacePage();
   if(state.route==='overview')return overview();
   if(state.route==='tasks')return tasksPage();
@@ -2127,7 +2129,7 @@ function render(){
   document.title='VRT · '+(state.module?t(MODULE_MAP[state.module].name):T('總務整合工作台','General Affairs Workspace','ផ្ទាំងការងារកិច្ចការទូទៅ'));
   sourceAuthChanged();
   const view=app.querySelector?.('#ga-content');
-  if(!view){app.innerHTML=shell();mountedWorkspace=state.workspace;return;}
+  if(!view){app.innerHTML=shell();mountedWorkspace=state.workspace;if(state.route==='home'){const v=app.querySelector('#ga-content'),cl=app.querySelector('#cloud-slot');if(v&&cl)v.after(cl)}return;}
   const sidebar=app.querySelector('#ga-sidebar'),main=app.querySelector('#main'),cloud=app.querySelector('#cloud-slot'),host=app.querySelector('#ga-workspace');
   gaPut(sidebar,sideContent());sidebar.classList.toggle('open',state.menu);
   app.querySelector('.backdrop').classList.toggle('on',state.menu);
@@ -2136,7 +2138,7 @@ function render(){
   gaPut(app.querySelector('.screen-footer'),footer());
   const cosmic=view.querySelector('#vrtCosmic');if(cosmic)view.before(cosmic);
   gaPut(view,content());
-  cloud.hidden=!!state.workspace;gaPut(cloud,sourceToolbar());
+  cloud.hidden=!!state.workspace;gaPut(cloud,sourceToolbar());if(state.route==='home'){view.after(cloud)}else{view.before(cloud);cloud.before(view);}
   main.classList.toggle('is-original',!!state.workspace);
   host.hidden=!state.workspace;
   // Keep one original page mounted when the user looks at its ledger.
@@ -2236,7 +2238,7 @@ try{render();document.documentElement.dataset.gaBoot='ready';Promise.resolve(clo
 function followLocation(){
   const h=location.hash.slice(1);
   if(h.startsWith('pair=')||h==='phone'){void cloudUI.start(location.hash);return;}
-  if((h||'overview')!==currentPath())route(h||'overview',{write:false});
+  if((h||'home')!==currentPath())route(h||'home',{write:false});
 }
 window.addEventListener('hashchange',followLocation);
 window.addEventListener('popstate',followLocation);
@@ -2251,7 +2253,7 @@ window.addEventListener('popstate',followLocation);
 <script src="https://saintdou-weng.github.io/ac-admin/shared/home-deck.js" defer></script>
 <script src="https://saintdou-weng.github.io/ac-admin/shared/psj-keynote.js" defer></script>
 <script src="https://saintdou-weng.github.io/ac-admin/shared/vrt-shell.js?v=20261207.1" defer></script>
-<script src="https://saintdou-weng.github.io/PSJERP/cosmic-nav-v1.js?v=20261210.2" defer></script>
+<script src="https://saintdou-weng.github.io/PSJERP/cosmic-nav-v1.js?v=20261213.home1" defer></script>
 <script src="https://saintdou-weng.github.io/ac-admin/shared/vrt-liquid-nav.js?v=20261210.24" defer></script>
 <script src="https://saintdou-weng.github.io/ac-admin/shared/vrt-section-fold-v1.js?v=20261212.1" defer></script>
 </body></html>
