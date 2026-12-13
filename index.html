@@ -2138,7 +2138,7 @@ function render(){
   gaPut(app.querySelector('.screen-footer'),footer());
   const cosmic=view.querySelector('#vrtCosmic');if(cosmic)view.before(cosmic);
   gaPut(view,content());
-  cloud.hidden=!!state.workspace;gaPut(cloud,sourceToolbar());if(state.route==='home'){view.after(cloud)}else{view.before(cloud);cloud.before(view);}
+  cloud.hidden=!!state.workspace;gaPut(cloud,sourceToolbar());if(state.route==='home'){if(view.nextElementSibling!==cloud)view.after(cloud)}else{if(view.previousElementSibling!==cloud)view.before(cloud)}
   main.classList.toggle('is-original',!!state.workspace);
   host.hidden=!state.workspace;
   // Keep one original page mounted when the user looks at its ledger.
