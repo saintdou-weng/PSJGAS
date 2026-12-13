@@ -147,6 +147,24 @@ sh.innerHTML=`<style>
  .paceFoot{padding-top:6px}
 }
 .tiny .pacePanel{top:3px;max-height:calc(100% - 6px)}
+.timetable{min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;margin-top:3px}
+.timetable select{background:var(--surface);border:1px solid var(--edge);border-radius:8px;color:white;padding:5px 8px;max-width:67%;min-height:35px;font:inherit}
+.timetable option{background:#26383a;color:white}
+.paceHint{font-size:11px;opacity:.82;margin-top:3px;line-height:1.3}
+@container(min-width:540px){.timetable{min-height:32px}.timetable select{min-height:30px}.paceFoot{padding-top:4px}}
+@container(max-width:349px){
+ .pacePanel{top:4px;max-height:calc(100% - 8px);padding:7px 9px}
+ .paceBody label{min-height:39px}
+}
+@container(min-width:540px){
+ .tiny .pacePanel{padding:6px 10px;width:calc(100% - 12px)}
+ .tiny .paceHead{height:28px}
+ .tiny .paceHint{display:none}
+ .tiny .paceFoot{position:absolute;right:10px;bottom:6px;padding:0}
+ .tiny .paceBody label{min-height:34px}
+ .tiny .timetable{max-width:50%}
+}
+@media(max-height:490px){.short .pacePanel{top:3px;max-height:calc(100% - 6px)}}
 </style>
 
 <div class="shell">
@@ -210,49 +228,68 @@ const speedInputs=rates.map(([name,base,caption])=>{
  return ()=>refresh(base)
 })
 function saveHouse(){
- try{localStorage.setItem(key,JSON.stringify({motion,light,direction,lamps,layout,pace}))}catch(_){}
+ try{localStorage.setItem(key,JSON.stringify({motion,light,direction,lamps,layout,pace,interval}))}catch(_){}
 }
 function finishPace(){saveHouse();revealPace(false);speedButton.focus({preventScroll:true})}
 speedButton.onclick=()=>speedBox.hidden?revealPace(true):finishPace()
 ctrl('paceClose').onclick=ctrl('paceDone').onclick=finishPace
-ctrl('paceReset').onclick=()=>{speedInputs.forEach(reset=>reset());saveHouse()}
+ctrl('paceReset').onclick=()=>{speedInputs.forEach(reset=>reset());freq.value='mix';freq.onchange()}
 sh.addEventListener('keydown',e=>{if(e.key==='Escape'&&!speedBox.hidden){e.stopPropagation();finishPace()}})
 sh.addEventListener('pointerdown',e=>{if(!speedBox.hidden&&!speedBox.contains(e.target)&&e.target!==speedButton){saveHouse();revealPace(false)}})
-// A turn starts with a handover. Once everyone is aboard, run each route
-// from its last position and wait for the last arrival before exchanging roles.
-const handover=rail?11.1:14, duration=rail?41.1:tea?60:54
-let roundNo=0,peopleTime=time,vehicleTime=0,bikeTime=0,returnTime=0
-function advance(dt){
- const walkRate=pace.people/100
- time+=dt*walkRate
- if(peopleTime<handover){
-  const used=Math.min(dt,(handover-peopleTime)/walkRate)
-  peopleTime=Math.min(handover,peopleTime+used*walkRate)
-  if(peopleTime>handover-1e-8)peopleTime=handover
-  dt-=used
- }
- if(dt<=0||peopleTime<handover)return
- const length=duration-handover
- const previous=vehicleTime
- vehicleTime=Math.min(length,vehicleTime+dt*pace.travel/100)
- if(tea)bikeTime=Math.min(length,bikeTime+dt*pace.cycle/100)
- peopleTime=Math.min(duration,peopleTime+dt*walkRate)
- if(!rail&&!tea&&vehicleTime>=27.46){
-  const elapsed=Math.min(dt,(vehicleTime-27.46)*100/pace.travel)
-  returnTime=Math.min(4.54,returnTime+elapsed*walkRate)
- }
- // Ease in and out near the stop. The orbit has its own speed and can stay fixed.
- if(!garden&&vehicleTime>previous){
-  const a=previous/length,b=vehicleTime/length
-  const sweep=u=>u-Math.sin(tau*u)/tau*.48
-  yaw+=direction*tau*(sweep(b)-sweep(a))*pace.spin/pace.travel
- }
- const ready=rail?peopleTime>=27:tea?peopleTime>=duration&&bikeTime>=length:returnTime>=4.54&&peopleTime>=duration
- if(vehicleTime>=length&&ready){
-  roundNo++
-  peopleTime=vehicleTime=bikeTime=returnTime=0
- }
+// Route phase is measured in laps. Only the first and last tenth are eased.
+let activeSeconds=0,roundNo=0
+const rand=(a,b)=>a+(b-a)*Math.random(), choose=xs=>xs[Math.floor(Math.random()*xs.length)]
+const intervals=['mix','short','ten','hour','half','day']
+let interval=intervals.includes(saved.interval)?saved.interval:'mix'
+const hours={hour:1,half:12,day:24}
+const journeys=[]
+function plan(j){
+ if(j.onFoot)return
+ const n=interval==='short'?choose([3,4]):interval==='ten'?10:choose([3,4,4,5,6,7,8,9,10])
+ j.goal=hours[interval]?Infinity:Math.max(n,Math.ceil(j.u+.001))
 }
+function journey(){
+ const j={u:0,pos:0,goal:0,started:activeSeconds,arrived:false}
+ journeys.push(j);plan(j);return j
+}
+function leave(j){
+ j.u=j.pos=0;j.arrived=false;j.started=activeSeconds
+ plan(j)
+}
+function move(j,dt){
+ if(j.arrived)return
+ if(!Number.isFinite(j.goal)&&activeSeconds-j.started>=hours[interval]*3600)j.goal=Math.ceil(j.u+.001)
+ const a=.1
+ j.u=Math.min(j.goal+a,j.u+dt)
+ j.pos=j.u<a?j.u*j.u/(2*a):j.u>j.goal?j.goal-(j.goal+a-j.u)**2/(2*a):j.u-a*.5
+ if(j.u>=j.goal+a){j.pos=j.goal;j.arrived=true}
+}
+function advance(dt){
+ const step=dt*pace.people/100,travel=dt*pace.travel/100
+ activeSeconds+=dt;time+=step
+ if(!garden)yaw+=direction*dt*pace.spin/100*Math.PI*2/(rail?41.1:tea?60:54)
+ if(rail)advanceGarden(step,travel)
+ else if(tea)advanceTea(step,travel,dt*pace.cycle/100)
+ else advanceVilla(step,travel)
+}
+const timetable=document.createElement('label'),freq=document.createElement('select')
+timetable.className='timetable'
+const caption=T('停靠間隔','Stops','ចន្លោះពេលឈប់')
+timetable.append(caption,freq)
+freq.setAttribute('aria-label',caption)
+const values=[T('隨機 3–10 圈','Random 3–10 laps','ចៃដន្យ 3–10 ជុំ'),T('3–4 圈','3–4 laps','3–4 ជុំ'),T('10 圈','10 laps','10 ជុំ'),T('1 小時','1 hour','1 ម៉ោង'),T('半天','12 hours','12 ម៉ោង'),T('一天','24 hours','24 ម៉ោង')]
+intervals.forEach((v,i)=>freq.add(new Option(values[i],v)))
+freq.value=interval
+freq.onchange=()=>{
+ interval=freq.value
+ for(const j of journeys)if(!j.arrived&&j.u<j.goal)plan(j)
+ saveHouse()
+}
+q('.paceBody').after(timetable)
+const hint=document.createElement('div')
+hint.className='paceHint'
+hint.textContent=T('按播放時間計算，到站後隨機休息或換人。','Counts playing time. Stops may include a rest or a change.','គិតតាមពេលចាក់។ ឈប់សម្រាក ឬប្ដូរវេន។')
+timetable.after(hint)
 const rgb=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255),minus=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{let l=Math.hypot(...a)||1;return a.map(v=>v/l)},dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 let mesh=[];function tri(a,b,c,k){mesh.push({a,b,c,n:unit(cross(minus(b,a),minus(c,a))),k:rgb(k)})}function quad(a,b,c,d,k){tri(a,b,c,k);tri(a,c,d,k)}
 function box(x,y,z,w,h,d,k){let p=[[-w/2,-h/2,-d/2],[w/2,-h/2,-d/2],[w/2,-h/2,d/2],[-w/2,-h/2,d/2],[-w/2,h/2,-d/2],[w/2,h/2,-d/2],[w/2,h/2,d/2],[-w/2,h/2,d/2]].map(a=>[a[0]+x,a[1]+y,a[2]+z]);for(let f of [[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]])quad(...f.map(i=>p[i]),k)}
@@ -403,7 +440,7 @@ for(let a of [-1,1]){
  for(let b of [-.128,.128])box(2.56+.35*a,.761,2.57+.073+b*1.81,.156,.02,.026,'c1c5bf')
 }
 for(let i=0;i<11;i++)box(-3.18+i*.204,.089,2.67,.194,.166,.104,i%2?'a2917d':'b8a994')
-for(let i=0;i<11;i++)box(-3.4,.097,-3.52+i*.544,.111,.192,.524,i%2?'baa998':'ad9883')
+for(let i=0;i<11;i++)box(-3.52,.097,-3.52+i*.544,.111,.192,.524,i%2?'baa998':'ad9883')
 // A platform at the fence opening, directly opposite the first coach.
 for(let j=0;j<21;j++)box(-2.44+j*.19,.127,4.608,.182,.231,.673,j%3?'bb8a56':'a97544')
 box(-.54,.225,4.933,4.05,.066,.044,'ffd675')
@@ -506,13 +543,80 @@ const guests=wardrobe.map(([color,skin,hair,pants],id)=>Array.from({length:13},(
 })))
 const limit=v=>Math.max(0,Math.min(1,v))
 const smooth=v=>(v=limit(v),v*v*(3-2*v))
-const dwell=11.1,run=30,period=dwell+run
-// Distance profile with a two-second braking/acceleration ramp on either side of the stop.
-function railTime(t){
- const lap=0,phase=t,moving=Math.max(0,phase-dwell)
- const travelled=moving<2?moving*moving/4:moving>28?28-(run-moving)**2/4:moving-1
- const fraction=travelled/28
- return {phase,moving,fraction,turn:lap+fraction}
+const dwell=11.1
+// Guests have the whole ride to eat. A short platform stop may leave the same pair aboard.
+const express=journey()
+let diner=4,mealLeft=rand(20,64),dinnerWalk=-1,insideBreak=0
+let peopleTime=0,platformRest=rand(1.4,5.6),passengersStay=false,visits=0
+function advanceGarden(step,travel){
+ tend(step)
+ if(peopleTime<dwell){peopleTime=Math.min(dwell,peopleTime+step);return}
+ if(platformRest>0){platformRest-=step;return}
+ // The other table guest goes indoors between courses, even on a very long trip.
+ if(dinnerWalk>=0){
+  dinnerWalk+=step
+  if(dinnerWalk>=12+insideBreak){diner=9-diner;dinnerWalk=-1;mealLeft=rand(25,85)}
+ }else if(!express.arrived&&(mealLeft-=step)<=0){
+  dinnerWalk=0;insideBreak=rand(3,11)
+ }
+ peopleTime=Math.min(28,peopleTime+step)
+ if(express.arrived){
+  if(dinnerWalk>=0)return
+  passengersStay=visits<2&&Math.random()<.27
+  if(!passengersStay){roundNo++;peopleTime=0;visits=0}else visits++
+  platformRest=rand(3,16)
+  leave(express)
+ }else move(express,travel/28)
+}
+// Each bed is reached on foot along the west side of the cottage.
+const beds=[[-1.66,3.19,0],[-2.55,3.19,0],[-3.21,3.14,1.57],[-3.36,1.49,1.57],[-3.36,.27,1.57],[-3.36,-1.43,1.57],[-3.36,-2.6,1.57],[-3.34,-3.45,3.14],[-2.17,-3.49,3.14],[-.88,-3.49,3.14]]
+let bed=0,nextBed=0,dir=1,prune=rand(3,7),stride=0
+function tend(step){
+ if(prune>0){
+  prune-=step
+  if(prune<=0){
+   if(!bed||bed===beds.length-1)dir=bed?-1:1
+   nextBed=bed+dir;stride=0
+  }
+ }else{
+  const a=beds[bed],b=beds[nextBed]
+  stride=Math.min(1,stride+step*.9/Math.hypot(a[0]-b[0],a[1]-b[1]))
+  if(stride>=1){bed=nextBed;prune=Math.random()<.25?.33:rand(2.5,8)}
+ }
+}
+const gardener=Array.from({length:16},(_,i)=>model(()=>{
+ const trim=i>=8,wave=Math.sin(i*pi/4),lean=trim?.13:0
+ for(const s of [-1,1]){
+  const foot=trim?.054*s:.15*s*wave
+  limb(s*.079,.49,0,.123,foot,.065,'325658')
+  box(s*.079,.079,foot+.043,.122,.122,.208,'734729')
+ }
+ cyl(0,.66,lean*.45,.156,.399,'417457',.174)
+ box(0,.62,.159+lean*.45,.238,.33,.047,'d79a46')
+ box(0,.55,.19+lean*.45,.185,.092,.026,'936136')
+ ell(0,.972,lean,.136,.153,.133,'cd8459')
+ for(const s of [-1,1])ell(s*.051,.982,.119+lean,.014,.017,.015,'2b2922',5,3)
+ cyl(0,1.088,lean,.246,.045,'f4c967')
+ cyl(0,1.154,lean,.155,.117,'dba549',.122)
+ cyl(0,1.121,lean,.155,.042,'785234')
+ if(trim){
+  const h=.422+.038*wave
+  for(const s of [-1,1]){
+   limb(s*.168,.772,.079,h,.274,.061,'82a655')
+   ell(s*.142,h,.286,.066,.058,.061,'f9d896')
+   beam(s*.14,.278,0,.417,h,.032,.041,'8b4b28')
+   beam(0,.417,-s*(.06+.049*wave),.59,h,.03,.032,'ccd3cd')
+  }
+  cyl(0,h,.417,.039,.054,iron)
+ }else for(const s of [-1,1])limb(s*.17,.77,0,.426,-s*wave*.12,.054,'86af58')
+}))
+function gardenVisit(list){
+ const [x,z,a]=beds[bed]
+ if(prune>0)list.push([gardener[8+Math.floor(time*6)%8],x,z,0,a])
+ else{
+  const [X,Z]=beds[nextBed]
+  list.push([gardener[Math.floor(time*8)%8],x+(X-x)*stride,z+(Z-z)*stride,0,Math.atan2(x-X,Z-z)])
+ }
 }
 const trainGate=model(()=>{
  box(0,.564,0,.51,.471,.039,'1c4846')
@@ -534,7 +638,7 @@ function mark(n,x,z,y){pins[n]=[x,y,z]}
 let daylight=light===2?0:1
 function instances(){
  const list=[[staticMesh,0,0,0,0]]
- const t=peopleTime,{fraction}=railTime(dwell+vehicleTime),round=roundNo
+ const t=peopleTime,fraction=express.pos,round=roundNo
  const pair=r=>{let n=2*((r+4)%2);return Math.floor(r/2)%2?[n+1,n]:[n,n+1]}
  const arrival=pair(round),prior=pair(round-1),outgoing=pair(round+1)
  const active=daylight>0,gate=active?smooth(t/.47)*(1-smooth((t-10.44)/.49)):0
@@ -584,6 +688,7 @@ function instances(){
  const leaving=[[[3.51,1.21],[3.08,1.67],[.79,1.67],[.79,3.04],[-.39,3.77,.011],...station(0).slice(0,-1).reverse()],
                 [[1.7,2.57],[1.15,2.57],[1.15,3.24],[-.39,3.77,.011],...station(1).slice(0,-1).reverse()]]
  if(active){
+  gardenVisit(list)
   for(let i=0;i<2;i++){
    const start=.5+i*1.34,finish=i?9.27:5.76,leave=i?5.25:2.18,end=8.54+i*1.75
    if(t<leave)work(prior[1-i],1-i)
@@ -593,14 +698,19 @@ function instances(){
   }
   // Other diners swap via the house between train visits.
   const path=[[-.36,1.26,.23],[-.36,1.94,0],[-.36,3.41],[3.42,3.41],[3.42,2.57]]
-  let guest=4+round%2
-  if(t<13)work(guest,2)
-  else if(t<19)walk(guest,path.slice().reverse(),(t-13)/6)
-  else if(t>=21&&t<27)walk(9-guest,path,(t-21)/6)
-  else if(t>=27)work(9-guest,2)
+  if(dinnerWalk<0)work(diner,2)
+  else if(dinnerWalk<6)walk(diner,path.slice().reverse(),dinnerWalk/6)
+  else if(dinnerWalk>=6+insideBreak)walk(9-diner,path,(dinnerWalk-6-insideBreak)/6)
  }
  list.push([door,-.735,1.25,0,opening*1.48])
  return list
+}
+// Vary the opening tableau without charging the time-based stop interval.
+if(motion&&Math.random()<.65){
+ const angle=yaw
+ for(let n=Math.floor(rand(15,400));n>0;n--)advance(.2)
+ yaw=angle;activeSeconds=0
+ for(const j of journeys)j.started=0
 }
 let gl=null,ctx=null,prog=null,uniforms={},buffers=new Map();
 try{gl=C.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});if(gl){const compile=(type,src)=>{let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};prog=gl.createProgram();gl.attachShader(prog,compile(gl.VERTEX_SHADER,'attribute vec3 p,n,k;uniform vec2 cam,fit,shift,rot;uniform vec3 target;uniform float elev,level;varying vec3 col,world,base;void main(){vec3 a=vec3(p.x*rot.x-p.z*rot.y,p.y,p.x*rot.y+p.z*rot.x)+vec3(shift.x,elev,shift.y);vec3 nn=vec3(n.x*rot.x-n.z*rot.y,n.y,n.x*rot.y+n.z*rot.x);world=a;a-=target;float u=a.x*cam.x-a.z*cam.y,v=a.x*cam.y+a.z*cam.x;float sy=(a.y-1.35)*cos(level)-v*sin(level);float depth=v*cos(level)+(a.y-1.35)*sin(level);gl_Position=vec4(u*fit.x,sy*fit.y,-depth/35.,1.);base=k;col=k*(.58+.45*max(0.,dot(nn,normalize(vec3(-.45,.85,.65))))); }'));gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,`precision highp float;
