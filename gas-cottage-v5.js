@@ -45,6 +45,29 @@ sh.innerHTML=`<style>
 }
 .sub button{background:#ecf3ee;color:#172d30}
 .bar button{min-width:36px}
+.shell{--edge:#40565b;--accent:#f3cf88;--surface:#20373c;--base:#132328}
+.shell.hr{--edge:#756156;--accent:#f0cdac;--surface:#483832;--base:#302621}
+.shell.erp{--edge:#39647c;--accent:#80e0db;--surface:#173847;--base:#102530}
+.shell,.shell .bar,.shell .links{background:var(--base);border-color:var(--edge)}
+.bar{padding:6px 7px;gap:5px}.bar+.bar{padding-top:0}
+.bar button,.bar select,.links button{border-color:var(--edge);background:var(--surface);padding:5px 6px;min-height:37px}
+.bar button[aria-pressed=true]{background:var(--accent)}
+.links{padding:7px;gap:5px}.links[hidden],.note{display:none}
+.links button{font-size:13px;padding:5px 2px;min-height:40px;line-height:1.3}
+.links button:hover,.bar button:hover{border-color:var(--accent)}
+.shell .view canvas{height:100%;width:100%}
+.view{height:30svh}
+.shell.wide{padding:env(safe-area-inset-top) 0 0}
+.sub{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
+.sub button{color:#fff;font-size:12px;padding:5px}
+.pager{grid-column:1/-1;display:flex;align-items:center;gap:6px;color:var(--accent);font-size:12px}
+.pager strong{flex:1;text-align:center}
+.pager button{min-width:35px;min-height:34px;color:var(--accent)}
+.short .bar{padding:3px}.short .bar button,.short .bar select,.short .links button{min-height:31px;padding:3px}
+.short .links{padding:4px;gap:3px}
+.tiny .bar+.bar{display:none}
+@container(max-width:350px){.bar strong{font-size:12px;flex:1 1 50px}.bar select,.bar button{padding:4px;min-width:31px}.links button{font-size:12px}}
+.shell.row{display:grid;grid-template-columns:minmax(0,1fr) auto}@container(min-width:580px){.view,.links{grid-column:1/-1}.bar+.bar{padding-top:6px}.bar{min-width:0}}
 </style>
 
 <div class="shell">
@@ -55,7 +78,7 @@ sh.innerHTML=`<style>
 <div class="links groups"></div>
 <div class="links sub" hidden></div>
 <div class="note"></div></div>`;
-const q=s=>sh.querySelector(s),ctrl=n=>q('[data-a="'+n+'"]');let C=q('canvas');q('strong').textContent=title;host.dataset.cottage='5';C.setAttribute('aria-label',title);
+const q=s=>sh.querySelector(s),ctrl=n=>q('[data-a="'+n+'"]');let C=q('canvas');q('strong').textContent=title;host.dataset.cottage='5.1';C.setAttribute('aria-label',title);
 [['日景','Day','ថ្ងៃ'],['夕陽','Dusk','ល្ងាច'],['夜景','Night','យប់']].forEach((v,i)=>ctrl('light').options[i].textContent=T(...v));
 const key='psj_house_v1_'+platform;let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch(_){}
 let garden=false;let direction=saved.direction===-1?-1:1,lamps=saved.lamps!==false;let yaw=.48,pitch=.49,zoom=1,light=[0,1,2].includes(saved.light)?saved.light:0,motion=saved.motion!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches,dead=false,visible=true,raf=0,last=0,time=2,W=1,H=1,scale=1,focus=-1,dirty=true,drag=new Map(),pinch=0;
@@ -330,7 +353,7 @@ void main(){
 }`));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);for(let k of ['target','cam','fit','shift','rot','elev','level','tint','lit'])uniforms[k]=gl.getUniformLocation(prog,k);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0)}}
 catch(e){gl=null;let nc=C.cloneNode();C.replaceWith(nc);C=nc}
 if(!gl)ctx=C.getContext('2d',{willReadFrequently:true});
-function draw(){if(!W||!H)return;scale=(garden?Math.min(W/5.9,H/4.7):Math.min(W/17.75,H/15.8))*zoom;let tint=[[1,1,1],[1,.83,.64],[.42,.54,.73]][light],list=instances();
+function draw(){if(!W||!H)return;scale=(garden?Math.min(W/5.9,H/4.7):Math.min(W/17.75,H/Math.max(12.5,17.6*Math.sin(pitch)+4*Math.cos(pitch))))*zoom;let tint=[[1,1,1],[1,.83,.64],[.42,.54,.73]][light],list=instances();
 if(gl){gl.uniform3fv(uniforms.target,garden?[2.38,-.54,2.22]:[0,0,0]);gl.viewport(0,0,C.width,C.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(uniforms.cam,Math.cos(yaw),Math.sin(yaw));gl.uniform2f(uniforms.fit,2*scale/W,2*scale/H);gl.uniform1f(uniforms.level,pitch);gl.uniform3fv(uniforms.tint,tint);gl.uniform1f(uniforms.lit,light&&lamps?1:0);for(let [m,x,z,y,r] of list){let b=buffers.get(m);if(!b){let data=[];for(let f of m)for(let p of [f.a,f.b,f.c])data.push(...p,...f.n,...f.k);b={buf:gl.createBuffer(),n:data.length/9};gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);buffers.set(m,b)}gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);for(let [i,n] of ['p','n','k'].entries()){let loc=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,i*12)}gl.uniform2f(uniforms.shift,x,z);gl.uniform2f(uniforms.rot,Math.cos(r),Math.sin(r));gl.uniform1f(uniforms.elev,y);gl.drawArrays(gl.TRIANGLES,0,b.n)}}
 // Keep full depth occlusion on phones where WebGL is unavailable.
 // Rasterize directly into a capped colour/depth buffer instead of thousands of canvas paths.
@@ -389,16 +412,80 @@ function sync(){
  ctrl('wide').title=T('放大檢視','Expand view','ពង្រីក');
  for(let n of ['direction','lamp','wide'])ctrl(n).setAttribute('aria-label',ctrl(n).title);
  ctrl('motion').textContent=motion?T('暫停','Pause','ផ្អាក'):T('播放','Play','លេង');ctrl('motion').setAttribute('aria-pressed',String(motion));ctrl('light').value=String(light);ctrl('zoom').textContent=Math.round(zoom*100)+'%';q('.view').style.background=['radial-gradient(ellipse,#c4d8ce,#759393)','radial-gradient(ellipse,#ecbc86,#55435a)','radial-gradient(ellipse,#253e53,#070d17)'][light];try{localStorage.setItem(key,JSON.stringify({motion,light,direction,lamps}))}catch(_){}dirty=true;wake()}
-function select(i){
- if(focus===i){focus=-1;q('.sub').hidden=true;q('.groups').children[i].setAttribute('aria-pressed','false');return}
- focus=i;q('.sub').hidden=false;q('.sub').replaceChildren();for(let it of groups[i].items){let b=document.createElement('button');b.textContent=it.ic+' '+it.name;b.onclick=()=>{expand(false);open(groups[i].id,it.k)};q('.sub').append(b)}[...q('.groups').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));q('.sub').scrollIntoView({block:'nearest',behavior:'smooth'})}
-groups.forEach((g,i)=>{let b=document.createElement('button');b.textContent=g.name;b.onclick=()=>select(i);q('.groups').append(b);});
+// Use only the space between this site's header and bottom dock.
+const shell=q('.shell'), menu=q('.groups'), sub=q('.sub'), view=q('.view');
+const tabs=host.parentElement.querySelector('.psjCosmicBar')
+const version=tabs?.querySelector('.psj-cosmic-version')
+const oldDisplay=version?.style.display
+if(version)version.style.display='none'
+let layoutId=0, pageNo=0, pageSize=6;
+const viewport=window.visualViewport
+const dock=document.querySelector('.mobile-nav')
+const header=document.querySelector('header.topbar,header.top')
+function fit(){
+ layoutId=0
+ if(dead||!host.isConnected||host.hidden||!host.offsetWidth)return
+ const wide=shell.classList.contains('wide')
+ const vh=viewport?.height||innerHeight
+ let end=(viewport?.offsetTop||0)+vh-10
+ if(!wide&&dock?.offsetHeight&&getComputedStyle(dock).position==='fixed')end=Math.min(end,dock.getBoundingClientRect().top-8)
+ const start=wide?0:Math.max(host.getBoundingClientRect().top,(header?.getBoundingClientRect().bottom||0)+(tabs?.offsetHeight||0)+6)
+ const room=Math.max(150,Math.floor(end-start))
+ const width=shell.clientWidth
+ shell.classList.toggle('row',width>=580)
+ const short=room<390
+ shell.classList.toggle('short',short)
+ shell.classList.toggle('tiny',room<245)
+ const cols=width>=820||short&&width>=600?groups.length:width>=530?4:3
+ const twoRows=groups.length===7&&cols<=4
+ menu.style.gridTemplateColumns='repeat('+(twoRows?12:cols)+',minmax(0,1fr))'
+ Array.from(menu.children).forEach((el,i)=>el.style.gridColumn=twoRows?(i<3?'span 4':'span 3'):'')
+ const subCols=width>=640?4:width>=480?3:2
+ const newSize=subCols*(room>=490?4:room>=375?3:room>=285?2:1)
+ if(pageSize!==newSize){pageNo=Math.floor(pageNo*pageSize/newSize);pageSize=newSize;if(focus>=0)renderItems()}
+ sub.style.setProperty('--cols',subCols)
+ const bars=[...sh.querySelectorAll('.bar')].map(b=>b.offsetHeight);const controls=width>=580?Math.max(...bars):bars[0]+bars[1]
+ const nav=(focus<0?menu:sub).offsetHeight
+ const available=room-controls-nav-3-Math.ceil(parseFloat(getComputedStyle(shell).paddingTop)||0)
+ view.style.height=Math.max(0,Math.min(wide?room:Math.max(320,Math.min(width*1.02,590)),available))+'px'
+}
+function schedule(){if(!dead&&!layoutId)layoutId=requestAnimationFrame(fit)}
+const sizes=new ResizeObserver(schedule)
+for(const e of [tabs,dock,header,menu,sub,...sh.querySelectorAll('.bar')])if(e)sizes.observe(e)
+window.addEventListener('resize',schedule)
+viewport?.addEventListener('resize',schedule)
+const shortName=g=>g.name.replace(/^[◈👥🛡📋🏭📦⚙📊]\uFE0F?\s*/u,'')
+function button(text,click){
+ const el=document.createElement('button');el.type='button';el.textContent=text;el.onclick=click;return el
+}
+function renderItems(){
+ const g=groups[focus],pages=Math.ceil(g.items.length/pageSize)
+ sub.replaceChildren()
+ const row=document.createElement('div');row.className='pager'
+ const back=button('‹ '+T('分類','Back','ថយ'),()=>{focus=-1;sub.hidden=true;menu.hidden=false;fit()})
+ const label=document.createElement('strong');label.textContent=shortName(g)
+ row.append(back,label)
+ if(pages>1){
+  const change=inc=>{pageNo=(pageNo+pages+inc)%pages;renderItems();fit()}
+  const prev=button('‹',()=>change(-1)),next=button('›',()=>change(1))
+  prev.title=T('上一頁','Previous','មុន');next.title=T('下一頁','Next','បន្ទាប់')
+  row.append(prev,(pageNo+1)+'/'+pages,next)
+ }
+ sub.append(row)
+ for(const it of g.items.slice(pageNo*pageSize,(pageNo+1)*pageSize)){
+  sub.append(button(it.name,()=>{expand(false);open(g.id,it.k)}))
+ }
+}
+groups.forEach((g,i)=>menu.append(button(shortName(g),()=>{
+ focus=i;pageNo=0;menu.hidden=true;sub.hidden=false;renderItems();fit()
+})))
+fit()
 function expand(value){
  q('.shell').classList.toggle('wide',value);
  ctrl('wide').textContent=value?'×':'⛶';
  if(value&&host.requestFullscreen)host.requestFullscreen().catch(()=>{});
  if(!value&&document.fullscreenElement===host)document.exitFullscreen().catch(()=>{});
- requestAnimationFrame(()=>{if(!dead)resize()})
+ requestAnimationFrame(()=>{if(!dead){fit();resize()}})
 }
 const exitWide=()=>{if(!document.fullscreenElement&&!dead)expand(false)};
 document.addEventListener('fullscreenchange',exitWide);
@@ -411,6 +498,6 @@ ctrl('motion').onclick=()=>{motion=!motion;last=0;sync()};ctrl('light').onchange
 C.addEventListener('pointerdown',e=>{drag.set(e.pointerId,[e.clientX,e.clientY]);try{C.setPointerCapture(e.pointerId)}catch(_){}if(drag.size===2){let [a,b]=[...drag.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}wake()});C.addEventListener('pointermove',e=>{if(!drag.has(e.pointerId))return;let a=drag.get(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY]);if(drag.size===2){let [u,v]=[...drag.values()],n=Math.hypot(u[0]-v[0],u[1]-v[1]);zoom=Math.max(.65,Math.min(2.65,zoom*n/Math.max(1,pinch)));pinch=n}else{yaw+=(e.clientX-a[0])*.009;pitch=Math.max(.25,Math.min(1.15,pitch+(e.clientY-a[1])*.006))}sync()});for(let e of ['pointerup','pointercancel','lostpointercapture'])C.addEventListener(e,x=>{drag.delete(x.pointerId);pinch=0;dirty=true;wake()});C.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.65,Math.min(2.65,zoom*Math.exp(-e.deltaY*.002)));sync()},{passive:false});
 const ro=new ResizeObserver(resize);ro.observe(C);const io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible){dirty=true;wake()}else{cancelAnimationFrame(raf);raf=0;last=0}});io.observe(host);const vis=()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0}else{dirty=true;wake()}};document.addEventListener('visibilitychange',vis);q('.note').textContent=T('拖曳旋轉、雙指縮放；點分類再進入原分頁。','Drag to orbit, pinch to zoom; select a group and open a page.','អូសដើម្បីបង្វិល និងជ្រើសមុខងារ។');
 sync();resize();
-return {stop(){document.removeEventListener('fullscreenchange',exitWide);dead=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();document.removeEventListener('visibilitychange',vis);if(gl){for(let b of buffers.values())gl.deleteBuffer(b.buf);gl.deleteProgram(prog);gl.getExtension('WEBGL_lose_context')?.loseContext()}sh.replaceChildren()},resume(){last=0;dirty=true;resize();wake()}};
+return {stop(){if(version)version.style.display=oldDisplay;cancelAnimationFrame(layoutId);sizes.disconnect();window.removeEventListener('resize',schedule);viewport?.removeEventListener('resize',schedule);document.removeEventListener('fullscreenchange',exitWide);dead=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();document.removeEventListener('visibilitychange',vis);if(gl){for(let b of buffers.values())gl.deleteBuffer(b.buf);gl.deleteProgram(prog);gl.getExtension('WEBGL_lose_context')?.loseContext()}sh.replaceChildren()},resume(){last=0;dirty=true;fit();resize();wake()}};
 }};
 })();
