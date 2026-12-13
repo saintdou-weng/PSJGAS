@@ -106,20 +106,153 @@ sh.innerHTML=`<style>
 .tiny:not(.row) .bar+.bar{display:flex}
 .tiny:not(.row) .bar:first-child strong,.tiny:not(.row) [data-a=direction],.tiny:not(.row) .zoom{display:none}
 
+.shell{position:relative}
+.shell.wide{position:fixed}
+.bar button[data-a=speed]{color:var(--accent)}
+.bar button[data-a=speed][aria-expanded=true]{color:var(--base);background:var(--accent)}
+.pacePanel{position:absolute;z-index:8;top:46px;right:6px;width:min(322px,calc(100% - 12px));max-height:calc(100% - 51px);overflow:auto;overscroll-behavior:contain;border-radius:14px;padding:10px 12px;background:var(--base);color:#f7faf9;border:1px solid var(--edge);box-shadow:0 12px 32px #0005;touch-action:pan-y}
+.pacePanel[hidden]{display:none}
+.paceHead,.paceFoot,.paceBody label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.paceHead strong{font-size:15px;color:var(--accent)}
+.paceBody label{min-height:44px;font-size:13px;border-bottom:1px solid var(--edge)}
+.paceBody label span{width:29%;overflow-wrap:anywhere}
+.paceBody b{min-width:42px;text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+.paceBody input{width:35%;margin:0;flex:auto;min-width:55px;height:38px;cursor:pointer;accent-color:var(--accent);touch-action:none}
+.pacePanel button{color:#fff;cursor:pointer;font:inherit;font-size:13px;border-radius:8px;background:var(--surface);border:1px solid var(--edge);padding:6px 10px;min-height:34px}
+.pacePanel [data-a=paceClose]{font:21px/1 system-ui;min-width:36px;padding:4px}
+.pacePanel [data-a=paceDone]{background:var(--accent);color:var(--base);font-weight:700;min-width:70px}
+.paceFoot{padding-top:9px}
+@container(max-width:400px){
+ .bar:first-child{gap:4px;padding-inline:5px;flex-wrap:nowrap}
+ .bar:first-child strong{font-size:12px;flex:1 1 55px;min-width:0;line-height:1.12}
+ .bar:first-child button,.bar:first-child select{font-size:12px;padding:4px;min-width:30px}
+}
+@container(max-width:314px){
+ .bar:first-child{gap:3px;padding-inline:3px}
+ .bar:first-child button,.bar:first-child select{padding:3px;min-width:27px}
+ .bar:first-child strong{font-size:11px}
+}
+@container(min-width:580px) and (max-width:735px){
+ .row .bar:first-child{flex-wrap:nowrap;padding-inline:4px;gap:3px}
+ .row .bar:first-child strong{min-width:0;line-height:1.1}
+ .row .bar+.bar{padding-inline:3px;gap:3px}
+ .row .bar button,.row .bar select{min-width:26px;padding-inline:4px}
+}
+@container(min-width:540px){
+ .pacePanel{width:min(530px,calc(100% - 12px))}
+ .paceBody{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+ .paceBody label{min-height:36px}
+ .paceBody input{height:32px}
+ .paceHead{height:30px}
+ .paceFoot{padding-top:6px}
+}
+.tiny .pacePanel{top:3px;max-height:calc(100% - 6px)}
 </style>
 
 <div class="shell">
-<div class="bar"><strong></strong><button data-a="garden"></button><select data-a="light"><option value="0"></option><option value="1"></option><option value="2"></option></select><button data-a="lamp">☀</button><button data-a="wide">⛶</button></div>
+<div class="bar"><strong></strong><button data-a="garden"></button><select data-a="light"><option value="0"></option><option value="1"></option><option value="2"></option></select><button type="button" data-a="speed" aria-expanded="false"></button><button data-a="lamp">☀</button><button data-a="wide">⛶</button></div>
 <div class="bar"><select data-a="layout"></select><button data-a="direction"></button><button data-a="motion"></button>
 <div class="zoom"><button data-a="minus">−</button><span data-a="zoom">100%</span><button data-a="plus">＋</button><button data-a="reset">1:1</button></div></div>
 <div class="view" data-noswipe="1"><canvas data-noswipe="1"></canvas></div>
 <div class="links groups"></div>
 <div class="links sub" hidden></div>
+<div class="pacePanel" id="pacePanel" role="group" aria-labelledby="speedTitle" hidden data-noswipe="1">
+<div class="paceHead"><strong id="speedTitle"></strong><button data-a="paceClose" type="button">×</button></div>
+<div class="paceBody"></div>
+<div class="paceFoot"><button type="button" data-a="paceReset"></button><button type="button" data-a="paceDone"></button></div>
+</div>
 <div class="note"></div></div>`;
 const q=s=>sh.querySelector(s),ctrl=n=>q('[data-a="'+n+'"]');let C=q('canvas');q('strong').textContent=title;host.dataset.cottage='5.1';C.setAttribute('aria-label',title);
 [['日景','Day','ថ្ងៃ'],['夕陽','Dusk','ល្ងាច'],['夜景','Night','យប់']].forEach((v,i)=>ctrl('light').options[i].textContent=T(...v));
 const key='psj_house_v1_'+platform;let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch(_){}
 let garden=false;let direction=saved.direction===-1?-1:1,lamps=saved.lamps!==false;let yaw=.48,pitch=.49,zoom=1,light=[0,1,2].includes(saved.light)?saved.light:0,motion=saved.motion!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches,dead=false,visible=true,raf=0,last=0,time=0,W=1,H=1,scale=1,focus=-1,dirty=true,drag=new Map(),pinch=0;
+// Each platform keeps the controls in its own house preference object.
+const tea=platform==='psjhr',rail=platform==='psjgas'
+const rates=[
+ ['people',55,T(tea?'散步與輪替':'人物與輪替','People & turns','មនុស្ស និងវេន')],
+ ['travel',45,rail?T('火車','Train','រថភ្លើង'):tea?T('機車','Motorbike','ម៉ូតូ'):T('汽車','Cars','រថយន្ត')],
+ ...(tea?[['cycle',45,T('腳踏車','Bicycle','កង់')]]:[]),
+ ['spin',45,T('房屋旋轉','Rotation','បង្វិលផ្ទះ')]
+]
+const pace={}
+const speedButton=ctrl('speed'), speedBox=q('.pacePanel')
+speedButton.textContent=T('速度','Speed','ល្បឿន')
+speedButton.setAttribute('aria-controls','pacePanel')
+function revealPace(on){
+ speedButton.setAttribute('aria-expanded',String(on))
+ speedBox.hidden=!on
+ if(on){speedBox.scrollTop=0;speedBox.querySelector('input').focus({preventScroll:true})}
+}
+const speedTitle=q('.paceHead strong')
+speedTitle.textContent=T('動態速度','Animation speed','ល្បឿនចលនា')
+ctrl('paceClose').setAttribute('aria-label',T('關閉','Close','បិទ'))
+ctrl('paceReset').textContent=T('恢復慢速預設','Slow defaults','លំនាំដើម')
+ctrl('paceDone').textContent=T('完成','Done','រួចរាល់')
+const speedInputs=rates.map(([name,base,caption])=>{
+ const label=document.createElement('label'),title=document.createElement('span')
+ const slider=document.createElement('input'),readout=document.createElement('b')
+ title.textContent=caption
+ Object.assign(slider,{type:'range',min:name==='spin'?0:20,max:100,step:5})
+ slider.dataset.speed=name
+ slider.setAttribute('aria-label',caption)
+ function refresh(v){
+  slider.value=String(v)
+  pace[name]=Number(slider.value)
+  readout.textContent=pace[name]===0?T('關閉','Off','បិទ'):slider.value+'%'
+  slider.setAttribute('aria-valuetext',readout.textContent)
+ }
+ const prior=saved.pace?.[name]
+ refresh(Number.isFinite(prior)&&prior>=Number(slider.min)&&prior<=100?prior:base)
+ slider.oninput=()=>refresh(slider.value)
+ slider.onchange=()=>{refresh(slider.value);saveHouse()}
+ label.append(title,slider,readout)
+ q('.paceBody').append(label)
+ return ()=>refresh(base)
+})
+function saveHouse(){
+ try{localStorage.setItem(key,JSON.stringify({motion,light,direction,lamps,layout,pace}))}catch(_){}
+}
+function finishPace(){saveHouse();revealPace(false);speedButton.focus({preventScroll:true})}
+speedButton.onclick=()=>speedBox.hidden?revealPace(true):finishPace()
+ctrl('paceClose').onclick=ctrl('paceDone').onclick=finishPace
+ctrl('paceReset').onclick=()=>{speedInputs.forEach(reset=>reset());saveHouse()}
+sh.addEventListener('keydown',e=>{if(e.key==='Escape'&&!speedBox.hidden){e.stopPropagation();finishPace()}})
+sh.addEventListener('pointerdown',e=>{if(!speedBox.hidden&&!speedBox.contains(e.target)&&e.target!==speedButton){saveHouse();revealPace(false)}})
+// A turn starts with a handover. Once everyone is aboard, run each route
+// from its last position and wait for the last arrival before exchanging roles.
+const handover=rail?11.1:14, duration=rail?41.1:tea?60:54
+let roundNo=0,peopleTime=time,vehicleTime=0,bikeTime=0,returnTime=0
+function advance(dt){
+ const walkRate=pace.people/100
+ time+=dt*walkRate
+ if(peopleTime<handover){
+  const used=Math.min(dt,(handover-peopleTime)/walkRate)
+  peopleTime=Math.min(handover,peopleTime+used*walkRate)
+  if(peopleTime>handover-1e-8)peopleTime=handover
+  dt-=used
+ }
+ if(dt<=0||peopleTime<handover)return
+ const length=duration-handover
+ const previous=vehicleTime
+ vehicleTime=Math.min(length,vehicleTime+dt*pace.travel/100)
+ if(tea)bikeTime=Math.min(length,bikeTime+dt*pace.cycle/100)
+ peopleTime=Math.min(duration,peopleTime+dt*walkRate)
+ if(!rail&&!tea&&vehicleTime>=27.46){
+  const elapsed=Math.min(dt,(vehicleTime-27.46)*100/pace.travel)
+  returnTime=Math.min(4.54,returnTime+elapsed*walkRate)
+ }
+ // Ease in and out near the stop. The orbit has its own speed and can stay fixed.
+ if(!garden&&vehicleTime>previous){
+  const a=previous/length,b=vehicleTime/length
+  const sweep=u=>u-Math.sin(tau*u)/tau*.48
+  yaw+=direction*tau*(sweep(b)-sweep(a))*pace.spin/pace.travel
+ }
+ const ready=rail?peopleTime>=27:tea?peopleTime>=duration&&bikeTime>=length:returnTime>=4.54&&peopleTime>=duration
+ if(vehicleTime>=length&&ready){
+  roundNo++
+  peopleTime=vehicleTime=bikeTime=returnTime=0
+ }
+}
 const rgb=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255),minus=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{let l=Math.hypot(...a)||1;return a.map(v=>v/l)},dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 let mesh=[];function tri(a,b,c,k){mesh.push({a,b,c,n:unit(cross(minus(b,a),minus(c,a))),k:rgb(k)})}function quad(a,b,c,d,k){tri(a,b,c,k);tri(a,c,d,k)}
 function box(x,y,z,w,h,d,k){let p=[[-w/2,-h/2,-d/2],[w/2,-h/2,-d/2],[w/2,-h/2,d/2],[-w/2,-h/2,d/2],[-w/2,h/2,-d/2],[w/2,h/2,-d/2],[w/2,h/2,d/2],[-w/2,h/2,d/2]].map(a=>[a[0]+x,a[1]+y,a[2]+z]);for(let f of [[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]])quad(...f.map(i=>p[i]),k)}
@@ -376,7 +509,7 @@ const smooth=v=>(v=limit(v),v*v*(3-2*v))
 const dwell=11.1,run=30,period=dwell+run
 // Distance profile with a two-second braking/acceleration ramp on either side of the stop.
 function railTime(t){
- const lap=Math.floor(t/period),phase=t-lap*period,moving=Math.max(0,phase-dwell)
+ const lap=0,phase=t,moving=Math.max(0,phase-dwell)
  const travelled=moving<2?moving*moving/4:moving>28?28-(run-moving)**2/4:moving-1
  const fraction=travelled/28
  return {phase,moving,fraction,turn:lap+fraction}
@@ -401,7 +534,7 @@ function mark(n,x,z,y){pins[n]=[x,y,z]}
 let daylight=light===2?0:1
 function instances(){
  const list=[[staticMesh,0,0,0,0]]
- const {phase:t,fraction}=railTime(time),round=Math.floor(time/period)
+ const t=peopleTime,{fraction}=railTime(dwell+vehicleTime),round=roundNo
  const pair=r=>{let n=2*((r+4)%2);return Math.floor(r/2)%2?[n+1,n]:[n,n+1]}
  const arrival=pair(round),prior=pair(round-1),outgoing=pair(round+1)
  const active=daylight>0,gate=active?smooth(t/.47)*(1-smooth((t-10.44)/.49)):0
@@ -542,9 +675,7 @@ else if(ctx){
 }
 locate();dirty=false}
 function wake(){if(!dead&&visible&&!document.hidden&&!host.hidden&&host.isConnected&&!raf)raf=requestAnimationFrame(frame)}
-function frame(t){raf=0;if(dead||!host.isConnected||host.hidden||document.hidden||!visible){last=0;return}let step=gl?33:140;if(!last||t-last>=step||dirty){let dt=last?Math.min(.22,(t-last)/1000):0;last=t;if(motion&&!drag.size){const before=railTime(time);time+=dt;const after=railTime(time)
-
- if(!garden)yaw+=(after.turn-before.turn)*tau*direction;
+function frame(t){raf=0;if(dead||!host.isConnected||host.hidden||document.hidden||!visible){last=0;return}let step=gl?33:140;if(!last||t-last>=step||dirty){let dt=last?Math.min(.22,(t-last)/1000):0;last=t;if(motion&&!drag.size){advance(dt);
  daylight=Math.max(0,Math.min(1,daylight+(light===2?-1:1)*dt/5))}draw()}if(motion&&!drag.size)wake()}
 function resize(){let b=C.getBoundingClientRect();if(!b.width||!b.height)return;W=b.width;H=b.height;let d=gl?Math.min(devicePixelRatio||1,1.5):Math.min(1.2,730/Math.max(W,H));C.width=Math.round(W*d);C.height=Math.round(H*d);dirty=true;wake()}
 function sync(){
@@ -558,7 +689,7 @@ function sync(){
  ctrl('lamp').setAttribute('aria-pressed',String(lamps&&light!==0));
  ctrl('wide').title=T('放大檢視','Expand view','ពង្រីក');
  for(let n of ['direction','lamp','wide'])ctrl(n).setAttribute('aria-label',ctrl(n).title);
- ctrl('motion').textContent=motion?T('暫停','Pause','ផ្អាក'):T('播放','Play','លេង');ctrl('motion').setAttribute('aria-pressed',String(motion));ctrl('light').value=String(light);ctrl('zoom').textContent=Math.round(zoom*100)+'%';q('.view').style.background=['radial-gradient(ellipse,#c4d8ce,#759393)','radial-gradient(ellipse,#ecbc86,#55435a)','radial-gradient(ellipse,#253e53,#070d17)'][light];try{localStorage.setItem(key,JSON.stringify({motion,light,direction,lamps,layout}))}catch(_){}dirty=true;wake()}
+ ctrl('motion').textContent=motion?T('暫停','Pause','ផ្អាក'):T('播放','Play','លេង');ctrl('motion').setAttribute('aria-pressed',String(motion));ctrl('light').value=String(light);ctrl('zoom').textContent=Math.round(zoom*100)+'%';q('.view').style.background=['radial-gradient(ellipse,#c4d8ce,#759393)','radial-gradient(ellipse,#ecbc86,#55435a)','radial-gradient(ellipse,#253e53,#070d17)'][light];saveHouse();dirty=true;wake()}
 // Use only the space between this site's header and bottom dock.
 const shell=q('.shell'), menu=q('.groups'), sub=q('.sub'), view=q('.view');
 let layout=['top','bottom','ring','pin'].includes(saved.layout)?saved.layout:'bottom'
