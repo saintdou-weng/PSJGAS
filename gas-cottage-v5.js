@@ -81,7 +81,7 @@ sh.innerHTML=`<style>
 const q=s=>sh.querySelector(s),ctrl=n=>q('[data-a="'+n+'"]');let C=q('canvas');q('strong').textContent=title;host.dataset.cottage='5.1';C.setAttribute('aria-label',title);
 [['日景','Day','ថ្ងៃ'],['夕陽','Dusk','ល្ងាច'],['夜景','Night','យប់']].forEach((v,i)=>ctrl('light').options[i].textContent=T(...v));
 const key='psj_house_v1_'+platform;let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch(_){}
-let garden=false;let direction=saved.direction===-1?-1:1,lamps=saved.lamps!==false;let yaw=.48,pitch=.49,zoom=1,light=[0,1,2].includes(saved.light)?saved.light:0,motion=saved.motion!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches,dead=false,visible=true,raf=0,last=0,time=2,W=1,H=1,scale=1,focus=-1,dirty=true,drag=new Map(),pinch=0;
+let garden=false;let direction=saved.direction===-1?-1:1,lamps=saved.lamps!==false;let yaw=.48,pitch=.49,zoom=1,light=[0,1,2].includes(saved.light)?saved.light:0,motion=saved.motion!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches,dead=false,visible=true,raf=0,last=0,time=0,W=1,H=1,scale=1,focus=-1,dirty=true,drag=new Map(),pinch=0;
 const rgb=h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255),minus=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{let l=Math.hypot(...a)||1;return a.map(v=>v/l)},dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 let mesh=[];function tri(a,b,c,k){mesh.push({a,b,c,n:unit(cross(minus(b,a),minus(c,a))),k:rgb(k)})}function quad(a,b,c,d,k){tri(a,b,c,k);tri(a,c,d,k)}
 function box(x,y,z,w,h,d,k){let p=[[-w/2,-h/2,-d/2],[w/2,-h/2,-d/2],[w/2,-h/2,d/2],[-w/2,-h/2,d/2],[-w/2,h/2,-d/2],[w/2,h/2,-d/2],[w/2,h/2,d/2],[-w/2,h/2,d/2]].map(a=>[a[0]+x,a[1]+y,a[2]+z]);for(let f of [[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]])quad(...f.map(i=>p[i]),k)}
@@ -233,6 +233,20 @@ for(let a of [-1,1]){
 }
 for(let i=0;i<11;i++)box(-3.18+i*.204,.089,2.67,.194,.166,.104,i%2?'a2917d':'b8a994')
 for(let i=0;i<11;i++)box(-3.4,.097,-3.52+i*.544,.111,.192,.524,i%2?'baa998':'ad9883')
+// A platform at the fence opening, directly opposite the first coach.
+for(let j=0;j<21;j++)box(-2.44+j*.19,.127,4.608,.182,.231,.673,j%3?'bb8a56':'a97544')
+box(-.54,.225,4.933,4.05,.066,.044,'ffd675')
+for(let x of [-1.14,.31])box(x,.112,4.45,.051,.225,.378,iron)
+box(-.404,.092,3.985,.992,.161,.419,'aa9482')
+box(-.404,.171,4.211,.992,.133,.239,'bfaa8e')
+for(let x of [-2.24,1.134]){
+ cyl(x,.846,4.369,.039,1.232,iron)
+ box(x,1.46,4.38,.255,.246,.18,glow)
+ box(x,1.616,4.38,.336,.065,.278,iron)
+}
+box(-1.716,.484,4.393,.613,.093,.185,wood)
+box(-1.716,.653,4.315,.613,.194,.054,wood)
+for(let x of [-1.931,-1.5])box(x,.348,4.395,.052,.206,.164,iron)
 const staticMesh=mesh
 function model(build){mesh=[];build();return mesh}
 const door=model(()=>{box(.375,.87,0,.75,1.67,.07,'386c65');box(.375,1.23,.05,.54,.64,.03,glow);box(.375,1.23,.08,.035,.64,.04,wood);ell(.69,.77,.08,.047,.047,.045,glow)})
@@ -240,8 +254,30 @@ const train=['9b2925','23585a','a64d2c'].map((color,i)=>model(()=>{
  box(0,.27,0,1.15,.14,.54,iron)
  for(let x of [-.39,0,.39])for(let z of [-.245,.245]){ell(x,.22,z,.151,.15,.056,'24232a',10,4);ell(x,.22,z*1.13,.086,.086,.035,'d79947',8,3)}
  const x=i?0:-.32,w=i?1.06:.46
- box(x,.56,0,w,.54,.56,color);box(x,.91,0,w+.12,.109,.67,'232939')
- for(let side of [-1,1])for(let j of (i?[-.35,0,.35]:[0]))box(x+j,.67,side*.292,.254,.26,.04,glow)
+ if(i===1){
+  // Open observation carriage. Keep the platform side clear for the sliding gate.
+  box(0,.341,0,1.09,.076,.585,'79492a')
+  box(0,.571,-.274,1.075,.474,.057,color)
+  box(0,.816,-.274,1.082,.042,.064,'d4a461')
+  box(0,.681,-.137,.845,.072,.215,'bc7541')
+  for(let sign of [-1,1]){
+   box(sign*.511,.571,0,.054,.474,.557,color)
+   box(sign*.389,.571,.269,.263,.474,.038,color)
+   for(let side of [-1,1])cyl(sign*.489,.75,side*.235,.032,.759,'d4a461')
+   box(sign*.49,1.149,0,.064,.051,.56,'d4a461')
+  }
+ }else if(i===2){
+  box(0,.852,0,w,1.123,.54,color)
+  box(0,1.445,0,1.175,.114,.684,'232939')
+  box(0,1.358,0,1.085,.045,.585,'e1b96a')
+  for(let side of [-1,1]){
+   for(let pos of [-.344,0,.344])box(pos,1.067,side*.278,.241,.401,.026,glow)
+   box(0,.64,side*.279,1.071,.052,.023,'d4a461')
+  }
+ }else{
+  box(x,.76,0,w,.935,.56,color);box(x,1.273,0,w+.13,.113,.685,'232939')
+  for(let side of [-1,1])box(x,.978,side*.292,.293,.331,.04,glow)
+ }
  if(!i){ell(.22,.5,0,.47,.225,.237,iron);cyl(.42,.81,0,.11,.43,iron,.147);cyl(.42,1.03,0,.173,.082,'c2914a');ell(.64,.54,0,.084,.1,.095,glow);box(.61,.29,0,.16,.11,.62,color)}
 }))
 const steam=model(()=>ell(0,0,0,.052,.054,.052,'d9ccaa',5,3))
@@ -251,7 +287,9 @@ const wardrobe=[
  ['ca4935','ebb28b','4b3025','284255'],
  ['4879b4','aa6d4c','211c22','533c32'],
  ['e79d27','db9166','784227','354452'],
- ['287764','f3c8a3','cdc3af','604540']
+ ['287764','f3c8a3','cdc3af','604540'],
+ ['11759c','e9b37d','372622','3e4359'],
+ ['bc3056','b67950','2e2123','354651']
 ]
 function limb(x,y,z,Y,Z,r,k){
  const n=6,l=Math.hypot(Y-y,Z-z)||1
@@ -261,8 +299,8 @@ function limb(x,y,z,Y,Z,r,k){
  quad(ring(a,y,z),ring(b,y,z),ring(b,Y,Z),ring(a,Y,Z),k)
  }
 }
-const guests=wardrobe.map(([color,skin,hair,pants],id)=>Array.from({length:13},(_,p)=>model(()=>{
- const sit=p>=5&&p<9,grill=p>=9, h=(sit?.54:.71)+[.02,.055,-.02,0][id]
+const guests=wardrobe.map(([color,skin,hair,pants],id)=>Array.from({length:id>=4?6:13},(_,p)=>model(()=>{
+ const sit=p>=5&&p<9,grill=p>=9, h=(sit?.54:.71)+[.02,.055,-.02,0,.005,-.026][id]
  const swing=Math.sin((p-5)*pi/2)
  cyl(0,h,0,.132,.38,color,.153)
  cyl(0,h+.19,0,.069,.078,skin)
@@ -273,6 +311,11 @@ const guests=wardrobe.map(([color,skin,hair,pants],id)=>Array.from({length:13},(
  if(id===1){ell(0,h+.51,-.061,.08,.087,.077,hair);box(0,h+.14,.133,.185,.054,.035,ivory)}
  if(id===2){cyl(0,h+.459,0,.209,.035,'dcaf5d');cyl(0,h+.522,0,.129,.105,'f0cb7c',.096);ell(0,h+.24,-.137,.094,.193,.079,hair)}
  if(id===3){ell(0,h+.257,.068,.109,.095,.063,hair);box(0,h+.35,.122,.2,.034,.016,iron)}
+ if(id>=4){
+  box(0,h+.071,-.169,.229,.25,.123,id===4?'d08b32':'2d5148')
+  if(id===4){cyl(0,h+.477,0,.154,.091,'135574');box(0,h+.449,.136,.181,.024,.116,'135574')}
+  else ell(0,h+.343,-.155,.086,.128,.066,hair)
+ }
  if(grill){box(0,h-.05,.134,.235,.41,.031,'f3e7cc');box(0,h-.137,.16,.18,.115,.02,'b59167')}
  for(let sign of [-1,1]){
  let x=sign*.073,v=sit?.205:grill?0:(p-2)*sign*.073
@@ -287,22 +330,62 @@ const guests=wardrobe.map(([color,skin,hair,pants],id)=>Array.from({length:13},(
  limb(sign*.16,elbowY,elbowZ,handY,handZ,.043,skin)
  ell(sign*.16,handY,handZ,.048,.054,.046,skin,6,4)
  if(right&&grill){limb(.16,handY,handZ,.935,.52,.018,'b4b6af');box(.16,.935,.52,.128,.021,.129,'c6c9c9')}
- if(right&&sit)cyl(.16,handY+.042,handZ+.026,.047,.115,ivory)
+ if(id<4&&right&&sit)cyl(.16,handY+.042,handZ+.026,.047,.115,ivory)
  }
 })))
-let socialTime=4.8
+const limit=v=>Math.max(0,Math.min(1,v))
+const smooth=v=>(v=limit(v),v*v*(3-2*v))
+const dwell=9.6,run=30,period=dwell+run
+// Distance profile with a two-second braking/acceleration ramp on either side of the stop.
+function railTime(t){
+ const lap=Math.floor(t/period),phase=t-lap*period,moving=Math.max(0,phase-dwell)
+ const travelled=moving<2?moving*moving/4:moving>28?28-(run-moving)**2/4:moving-1
+ const fraction=travelled/28
+ return {phase,moving,fraction,turn:lap+fraction}
+}
+const trainGate=model(()=>{
+ box(0,.564,0,.51,.471,.039,'1c4846')
+ box(0,.804,0,.516,.042,.056,'d4a461')
+})
+function service(list){
+ const {phase,fraction}=railTime(time)
+ const active=light!==2&&daylight>=.94
+ const passenger=4+((Math.floor(time/period)+(phase<4.75?0:1))%2)
+ const open=active?smooth(phase/.48)*(1-smooth((phase-8.89)/.56)):0
+ for(let j=0;j<3;j++){
+  const [x,z,a]=track(loop*(.25+fraction)+.398+(1-j)*1.32)
+  list.push([train[j],x,z,.07,a])
+  if(j===1){
+   if(active&&(phase<.49||phase>8.81))list.push([guests[passenger][5],x+.094*Math.sin(a),z-.094*Math.cos(a),.381,a])
+   list.push([trainGate,x-.443*open*Math.cos(a)-.296*Math.sin(a),z-.443*open*Math.sin(a)+.296*Math.cos(a),.07,a])
+  }
+  if(!j)for(let k=0;k<3;k++){
+   let f=(time*1.03+k/3)%1
+   list.push([smoke,x+(.428-f*.357)*Math.cos(a),z+(.428-f*.357)*Math.sin(a),1.347+f*.613,a])
+  }
+ }
+ if(phase>dwell||!active)return false
+ const incoming=phase<4.75
+ const t=incoming?(phase-.49)/3.925:(phase-5)/3.81
+ const f=incoming?1-t:t
+ if(t>=0&&t<=1){
+  let z=1.355+3.978*f
+  let h=.01+.195*(1-smooth((z-1.385)/.606))+.169*smooth((z-3.793)/.502)+.125*smooth((z-4.84)/.175)
+  const pose=2+Math.round(Math.sin(t*38)*2)
+  list.push([guests[passenger][pose],-.392,z,h,incoming?pi:0])
+ }
+ return phase>3.49&&phase<5.91
+}
+let socialTime=6.5
 let daylight=light===2?0:1
 function instances(){
  const list=[[staticMesh,0,0,0,0]]
- for(let j=0;j<3;j++){
- let [x,z,a]=track(time*1.42+6-j*1.32)
- list.push([train[j],x,z,.067,a])
- }
+ let opening=service(list)?1:0
  for(let j=0;j<4;j++){
  let f=(time*.69+j*.25)%1
  list.push([smoke,1.59+f*.52,-1.67,6.78+f*.97,0])
  }
- let opening=0
+
  const routes=[[[-.36,1.28],[-.36,2.57],[1.7,2.57]], [[-.36,1.28],[-.36,3.37],[3.42,3.37],[3.42,2.57]], [[-.36,1.28],[-.36,2.1],[3.47,2.1],[3.47,1.19]]]
  for(let j=0;j<3;j++){
  let route=routes[j],phase=socialTime+j*15,local=phase%45
@@ -353,8 +436,8 @@ void main(){
 }`));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);for(let k of ['target','cam','fit','shift','rot','elev','level','tint','lit'])uniforms[k]=gl.getUniformLocation(prog,k);gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0)}}
 catch(e){gl=null;let nc=C.cloneNode();C.replaceWith(nc);C=nc}
 if(!gl)ctx=C.getContext('2d',{willReadFrequently:true});
-function draw(){if(!W||!H)return;scale=(garden?Math.min(W/5.9,H/4.7):Math.min(W/17.75,H/Math.max(12.5,17.6*Math.sin(pitch)+4*Math.cos(pitch))))*zoom;let tint=[[1,1,1],[1,.83,.64],[.42,.54,.73]][light],list=instances();
-if(gl){gl.uniform3fv(uniforms.target,garden?[2.38,-.54,2.22]:[0,0,0]);gl.viewport(0,0,C.width,C.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(uniforms.cam,Math.cos(yaw),Math.sin(yaw));gl.uniform2f(uniforms.fit,2*scale/W,2*scale/H);gl.uniform1f(uniforms.level,pitch);gl.uniform3fv(uniforms.tint,tint);gl.uniform1f(uniforms.lit,light&&lamps?1:0);for(let [m,x,z,y,r] of list){let b=buffers.get(m);if(!b){let data=[];for(let f of m)for(let p of [f.a,f.b,f.c])data.push(...p,...f.n,...f.k);b={buf:gl.createBuffer(),n:data.length/9};gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);buffers.set(m,b)}gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);for(let [i,n] of ['p','n','k'].entries()){let loc=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,i*12)}gl.uniform2f(uniforms.shift,x,z);gl.uniform2f(uniforms.rot,Math.cos(r),Math.sin(r));gl.uniform1f(uniforms.elev,y);gl.drawArrays(gl.TRIANGLES,0,b.n)}}
+function draw(){if(!W||!H)return;scale=(garden?Math.min(W/7.55,H/5.4):Math.min(W/17.75,H/Math.max(12.5,17.6*Math.sin(pitch)+4*Math.cos(pitch))))*zoom;let tint=[[1,1,1],[1,.83,.64],[.42,.54,.73]][light],list=instances();
+if(gl){gl.uniform3fv(uniforms.target,garden?[.93,-.52,3.17]:[0,0,0]);gl.viewport(0,0,C.width,C.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(uniforms.cam,Math.cos(yaw),Math.sin(yaw));gl.uniform2f(uniforms.fit,2*scale/W,2*scale/H);gl.uniform1f(uniforms.level,pitch);gl.uniform3fv(uniforms.tint,tint);gl.uniform1f(uniforms.lit,light&&lamps?1:0);for(let [m,x,z,y,r] of list){let b=buffers.get(m);if(!b){let data=[];for(let f of m)for(let p of [f.a,f.b,f.c])data.push(...p,...f.n,...f.k);b={buf:gl.createBuffer(),n:data.length/9};gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);buffers.set(m,b)}gl.bindBuffer(gl.ARRAY_BUFFER,b.buf);for(let [i,n] of ['p','n','k'].entries()){let loc=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,i*12)}gl.uniform2f(uniforms.shift,x,z);gl.uniform2f(uniforms.rot,Math.cos(r),Math.sin(r));gl.uniform1f(uniforms.elev,y);gl.drawArrays(gl.TRIANGLES,0,b.n)}}
 // Keep full depth occlusion on phones where WebGL is unavailable.
 // Rasterize directly into a capped colour/depth buffer instead of thousands of canvas paths.
 else if(ctx){
@@ -365,7 +448,7 @@ else if(ctx){
  const sun=unit([-.45,.85,.65])
  for(let [m,x,z,y,r] of list){
   let c=Math.cos(r),s=Math.sin(r),a=c*cy-s*sy,b=s*cy+c*sy
-  if(garden){x-=2.38;z-=2.22;y+=.54}
+  if(garden){x-=.93;z-=3.17;y+=.52}
   let u=x*cy-z*sy,v=x*sy+z*cy
   const cache=new Map()
   const pos=p=>{
@@ -398,7 +481,10 @@ else if(ctx){
 }
 dirty=false}
 function wake(){if(!dead&&visible&&!document.hidden&&!host.hidden&&host.isConnected&&!raf)raf=requestAnimationFrame(frame)}
-function frame(t){raf=0;if(dead||!host.isConnected||host.hidden||document.hidden||!visible){last=0;return}let step=gl?33:140;if(!last||t-last>=step||dirty){let dt=last?Math.min(.22,(t-last)/1000):0;last=t;if(motion&&!drag.size){time+=dt;if(light!==2&&daylight===1)socialTime+=dt;if(!garden)yaw+=dt*.092*direction;daylight=Math.max(0,Math.min(1,daylight+(light===2?-1:1)*dt/5))}draw()}if(motion&&!drag.size)wake()}
+function frame(t){raf=0;if(dead||!host.isConnected||host.hidden||document.hidden||!visible){last=0;return}let step=gl?33:140;if(!last||t-last>=step||dirty){let dt=last?Math.min(.22,(t-last)/1000):0;last=t;if(motion&&!drag.size){const before=railTime(time);time+=dt;const after=railTime(time)
+ if(light!==2&&daylight===1)socialTime=6.5+((Math.floor(time/period)*run+after.moving)%180)
+ if(!garden)yaw+=(after.turn-before.turn)*tau*direction;
+ daylight=Math.max(0,Math.min(1,daylight+(light===2?-1:1)*dt/5))}draw()}if(motion&&!drag.size)wake()}
 function resize(){let b=C.getBoundingClientRect();if(!b.width||!b.height)return;W=b.width;H=b.height;let d=gl?Math.min(devicePixelRatio||1,1.5):Math.min(1.2,730/Math.max(W,H));C.width=Math.round(W*d);C.height=Math.round(H*d);dirty=true;wake()}
 function sync(){
  if(!motion)daylight=light===2?0:1;
@@ -490,7 +576,7 @@ function expand(value){
 const exitWide=()=>{if(!document.fullscreenElement&&!dead)expand(false)};
 document.addEventListener('fullscreenchange',exitWide);
 ctrl('wide').onclick=()=>expand(!q('.shell').classList.contains('wide'));
-ctrl('garden').onclick=()=>{garden=!garden;zoom=1;yaw=garden?.23:.48;pitch=garden?.34:.49;sync()};
+ctrl('garden').onclick=()=>{garden=!garden;zoom=1;yaw=garden?.23:.48;pitch=garden?.65:.49;sync()};
 ctrl('direction').onclick=()=>{direction*=-1;sync()};
 ctrl('lamp').onclick=()=>{lamps=!lamps;if(light===0){light=2;lamps=true}sync()};
 ctrl('motion').onclick=()=>{motion=!motion;last=0;sync()};ctrl('light').onchange=e=>{light=+e.target.value;sync()};ctrl('minus').onclick=()=>{zoom=Math.max(.65,zoom-.1);sync()};ctrl('plus').onclick=()=>{zoom=Math.min(2.65,zoom+.1);sync()};ctrl('reset').onclick=()=>{garden=false;zoom=1;yaw=.48;pitch=.49;sync()};
