@@ -115,7 +115,7 @@ function home(grid){
    if(sig!==c.sig){c.sig=sig;c.pick.replaceChildren(...items.map(([k,v])=>{const o=el('option');o.value=k;o.textContent=v;return o}))}
    c.pick.value=c.sel;
    for(const e of current)e.classList.toggle('gas-home-card-selected',c.editing&&id(e)===c.sel);
-   if(c.editing)for(const [k,b] of Object.entries(c.dirs)){b.setAttribute('aria-label',w(k));b.title=w(k);b.disabled=!neighbor(k)}
+   if(c.editing)for(const [k,b] of Object.entries(c.dirs)){b.setAttribute('aria-label',w(k));b.title=w(k);const disabled=!neighbor(k);if(b.disabled!==disabled)b.disabled=disabled}
   }
   function refresh(){
    const current=cards(),map=new Map(current.map(e=>[id(e),e])),ids=new Set(map.keys());
