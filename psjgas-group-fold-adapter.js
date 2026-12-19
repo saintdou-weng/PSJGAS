@@ -3,7 +3,7 @@
 'use strict';
 let pending=false;
 const marks={
-  filter:'.ga-facets',
+  filter:'.ga-facet-fields:has(.ga-facet)',
   cards:'.stats,.currency-grid',
   list:'.source-table,.board',
   charts:'.panel:has(> .panel-head .chart-head-legend)'
