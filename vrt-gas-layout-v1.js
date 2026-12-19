@@ -19,7 +19,7 @@ function btn(key,fn){const b=el('button','gas-layout-button');b.type='button';b.
 const settings={
  check:{effect:'#gv-settings',palette:'#gc-theme-btn',dialog:'#gv-dialog',home:'.mod-grid[data-gas-home-grid]',card:'a.mb[href]',caption:'.mb-zh'},
  expense:{effect:'#ga-fx-v1',dialog:'#gafx-dialog',home:'.grid[data-gas-home-grid]',card:'a.card[href]',caption:'.card-name'},
- psjgas:{effect:'#vrt-page-motion',palette:'.topbar .ga-theme-trigger',home:'.ga-home-menu>.module-grid:first-child',card:'button[data-route]',caption:'b'}
+ psjgas:{effect:'#vrt-page-motion',palette:'.topbar .ga-theme-trigger',home:'.ga-home-menu>.module-grid',card:'button[data-route]',caption:'b'}
 }[platform];
 const modal=el('dialog','gas-layout-dialog');
 const supported=typeof modal.showModal==='function';
