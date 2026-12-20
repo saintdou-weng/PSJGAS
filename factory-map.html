@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="description" content="VRT Factory Digital Map with cloud file storage">
-  <title>VRT Factory Digital Map</title>
+  <title>PSJ Factory Digital Map</title>
   <style>:root{--navy:#102a43;--navy2:#183f67;--blue:#0f6db2;--sky:#e9f5ff;--green:#16866b;--gold:#d2a832;--red:#c64242;--bg:#f3f6f9;--card:#fff;--ink:#172b3f;--muted:#65788c;--line:#dce5ed;--shadow:0 8px 28px rgba(20,44,68,.09);--r:15px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Noto Sans Khmer","Noto Sans TC","Segoe UI",Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}.hidden{display:none!important}.spacer{flex:1}.muted{color:var(--muted)}
 .topbar{position:sticky;top:0;z-index:60;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;box-shadow:0 3px 18px rgba(16,42,67,.25)}.toprow{max-width:1560px;min-height:64px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:9px;margin-right:5px}.brandmark{width:40px;height:40px;border-radius:11px;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:900}.brand b{display:block;font-size:15px}.brand small{display:block;font-size:10px;opacity:.72}.version{color:#ffe485}.cloud{display:flex;align-items:center;gap:6px;font-size:11px;opacity:.88}.cloud i{width:9px;height:9px;border-radius:50%;background:#94a3b8}.cloud i.ok{background:#37d390;box-shadow:0 0 0 3px rgba(55,211,144,.14)}.cloud i.bad{background:#ff6b6b}.topbtn{border:1px solid rgba(255,255,255,.23);background:rgba(255,255,255,.09);color:#fff;border-radius:9px;padding:7px 9px;font-size:11px;white-space:nowrap}.topbtn:hover{background:rgba(255,255,255,.17)}.langs{display:flex;background:rgba(255,255,255,.09);border-radius:9px;overflow:hidden}.langs button{border:0;background:transparent;color:#fff;opacity:.65;padding:7px 8px;font-size:11px}.langs button.on{background:var(--gold);color:#152b3e;opacity:1;font-weight:800}
@@ -20,11 +20,12 @@ body:not(.admin) .admin-only{display:none!important}
 @media(max-width:620px){.toprow{padding:7px 9px}.brand small,.cloud{display:none}.topbtn{padding:6px 7px}.statusbar{align-items:flex-start;flex-direction:column}.filters{flex-direction:column}.layout{padding:0}.hero{padding:9px}.hero-media{height:280px}.hero-info h1{font-size:21px}.section{padding:10px}.asset-card{width:100%!important}.asset-preview{height:250px!important}.file-row{align-items:flex-start;flex-direction:column}.file-actions{justify-content:flex-start}.form-grid{grid-template-columns:1fr}.form-group.full{grid-column:auto}.modal-backdrop{padding:6px}}
 </style>
 <style id="mfix-1127">/* 2026-11-27 手機不橫向溢出（只加，不改原本樣式） */@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}.layout>*,.content>*,.hero>*{min-width:0}.card.hero,.hero{max-width:100%;box-sizing:border-box}.file-row{min-width:0;max-width:100%;box-sizing:border-box}.file-info{width:100%;max-width:100%}.file-info,.file-info *{min-width:0;overflow-wrap:anywhere;word-break:break-all}.card{min-width:0;max-width:100%;box-sizing:border-box}}</style>
+<link rel="icon" type="image/svg+xml" href="psj-w-brand.svg?v=20261220.1">
 </head>
 <body>
   <header class="topbar">
     <div class="toprow">
-      <a class="brand" href="factory-map.html"><span class="brandmark">VRT</span><span><b data-i="brand">工廠數位地圖</b><small>Factory Digital Map · <span class="version">v5.0</span></small></span></a>
+      <a class="brand" href="factory-map.html"><span class="brandmark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false" data-psj-w style="display:inline-block;vertical-align:middle;flex:none"><circle cx="32" cy="32" r="29" fill="#14385c" stroke="#78a8cb" stroke-width="2"/><path d="M14.5 22.5 23.2 43 32 28.6 40.8 43 49.5 22.5" fill="none" stroke="#fff" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b data-i="brand">工廠數位地圖</b><small>Factory Digital Map · <span class="version">v5.0</span></small></span></a>
       <span class="cloud"><i id="cloudDot"></i><span id="cloudText" data-i="checking">檢查雲端…</span></span>
       <span class="spacer"></span>
       <a class="topbtn" href="./">🏠 PSJGA</a>
