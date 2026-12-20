@@ -1,0 +1,26 @@
+{
+  "id": "/PSJGAS/app/",
+  "name": "PSJGAS 總務工作台",
+  "short_name": "PSJGAS",
+  "description": "PSJGAS 獨立工作台",
+  "lang": "zh-Hant",
+  "start_url": "/PSJGAS/",
+  "scope": "/PSJGAS/",
+  "display": "standalone",
+  "theme_color": "#12474d",
+  "background_color": "#12474d",
+  "icons": [
+    {
+      "src": "icons/seal-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/seal-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
