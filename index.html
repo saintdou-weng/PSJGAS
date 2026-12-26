@@ -478,8 +478,8 @@ function originalStatus(r){
   const s=sourceToken(firstSource(r.status,r.state,r.result,r.approvalStatus,r.stage));
   if(/^(approved|authorized|completed|closed|normal|good|ok|pass|passed|核可|已核可|已批准|完成|正常|通過|合格)$/.test(s))return 'completed';
   if(/^(rejected|denied|returned|void|voided|cancelled|退件|已退件|已退回|已作廢|不核可)$/.test(s))return 'rejected';
-  if(/^(pending(?:approval|review)?|submitted|review|inreview|reviewed|待審|待審核|待核可|待核准|待覆核|審核中)$/.test(s))return 'pending';
-  if(/^(abnormal|bad|fail|failed|fault|broken|ng|missed|overdue|error|異常|不合格|逾期)$/.test(s))return 'abnormal';
+  if(/^(pending(?:approval|review)?|submitted|verified|review|inreview|reviewed|待審|待審核|待核可|待核准|待覆核|審核中)$/.test(s))return 'pending';
+  if(/^(abnormal|bad|fail|failed|fault|broken|ng|missed|overdue|expired|error|異常|不合格|逾期)$/.test(s))return 'abnormal';
   if(/^(open|inprogress|processing|ongoing|處理中|未完成)$/.test(s))return 'in_progress';
   return 'recorded';
 }
@@ -504,6 +504,7 @@ function sourceRawType(id,tool,r){
   if(id==='sec.fire')return k==='changes'?'changes':k==='history'?'fire':'';
   if(id==='sec.personnel')return k==='chg'?'changes':'';
   if(id==='sec.expense')return 'expense';
+  if(id==='sec.gatelog')return r._type==='scan'||r._deleted||r._del?'':'gate';/* 2026-12-26 人員車輛出入以前全被丟掉 */
   if(id==='gc.temperature'){
     const slot=sourceText(r.period??r.p??r.slot).toLowerCase();
     return /morning|\bam\b|早上|上午|ព្រឹក/.test(slot)?'am':/afternoon|\bpm\b|下午|រសៀល/.test(slot)?'pm':'reading';
@@ -525,8 +526,8 @@ function sourceRawType(id,tool,r){
   if(id==='exp.damage')return 'damage';
   if(id==='exp.fuel')return 'fuel';
   if(id==='exp.transportation')return 'transport';
-  if(id==='exp.etc')return /^(topup|recharge|deposit|儲值|充值)$/.test(sourceToken(r.type||r.kind))?'topup':'toll';
-  if(id==='exp.expense')return ['repair','purchase','general','txn'].includes(k)?k:'expense';
+  if(id==='exp.etc')return /^(topup|recharge|deposit|儲值|充值)$/.test(sourceToken(r.type||r.kind))||(Number(r.topup)>0&&!(Number(r.charge)>0))?'topup':'toll';
+  if(id==='exp.expense')return k==='txn'?'':['repair','purchase','general'].includes(k)?k:'expense';/* 2026-12-26 舊費用單不算（費用中心合計也不算），避免重複 */
   return '';
 }
 
@@ -585,6 +586,11 @@ function businessSource(id,tool,r,meta,context){
     subtitle=sourceNote(r.timeIn||r.inTime||r.time,r.timeOut||r.outTime,r.purpose);
     owner=firstSource(r.driver,r.name,r.guard);location=firstSource(r.dest,r.destination,r.gate,r.location,r.dept);
     if(kind==='late')status='abnormal';
+  }else if(id==='sec.gatelog'){
+    title=firstSource(r.name,r.plate,r.emp,r.pass,syncId);owner=firstSource(r.name,r.emp);location=firstSource(r.place,r.gate,r.location);
+    const tin=firstSource(r.inTime,r.start,r.dir!=='out'?r.time:''),tout=firstSource(r.outTime,r.end,r.dir==='out'?r.time:'');
+    subtitle=sourceNote(r.plate,[tin,tout].filter(Boolean).join(' → '),r.dept||r.department);direction=r.visit?(tin&&tout?'inout':tin?'in':'out'):r.dir==='out'?'out':'in';
+    if(!date)date=dayOf(r.inDate,r.outDate);
   }else if(id==='sec.patrol'){
     title=firstSource(r.location,r.guard,r.g,syncId);owner=firstSource(r.guard,r.g,r.inspector);subtitle=sourceNote(r.time,r.endTime,r.shift);
     if(r.missed&&r.missed!=='ok'&&(Array.isArray(r.missed)?r.missed.length:true))status='abnormal';
@@ -606,7 +612,7 @@ function businessSource(id,tool,r,meta,context){
   }else if(id==='gc.ehs'){
     title=firstSource(r.material,r.wasteName,r.item,r.wasteType,r.category,r.type,syncId);
     location=firstSource(r.location,r.department,r.supplier,r.vendor);
-    quantity=sourceNumber(r.weight,r.netWeight,r.weightKg);unit=firstSource(r.unit,quantity!=null?'kg':'');
+    quantity=sourceNumber(r.weight,r.netWeight,r.weightKg,r.weight_kg,r.total_kg);owner=firstSource(r.checked_by,r.gate_keeper,owner);unit=firstSource(r.unit,quantity!=null?'kg':'');
     if(kind==='wasteMonth'&&!date){date=monthOf(r.month,r.period,r.yearMonth);reportDate=date;}
   }else if(id==='gc.dormitory'){
     title=firstSource(r.roomNo,r.room,r.location,r.area,syncId);subtitle=sourceNote(r.name,r.type);owner=firstSource(r.inspector,r.reviewer);
@@ -621,7 +627,7 @@ function businessSource(id,tool,r,meta,context){
     if(!date&&r.year&&r.month&&row.day)date=originalDate([r.year,r.month,row.day].join('-'));
     dedupe=thinId('water',date);
     title=firstSource(r.zone,r.location,r.site)||SOURCE_KINDS.water;
-    quantity=sourceNumber(r.totalDrums,r.drums,r.quantity,row.totalDrums);if(quantity!=null)unit='drum';
+    quantity=sourceNumber(r.totalDrums,r.drums,r.quantity,row.totalDrums);if(quantity==null){const fq=sourceNumber(row.fQty),sq=sourceNumber(row.sQty);if(fq!=null||sq!=null)quantity=(fq||0)+(sq||0);}if(quantity!=null)unit='drum';
   }else if(id==='exp.procurement'){
     const y=Number(r.year),mo=Number(r.month);
     if(Number.isInteger(y)&&y>=2000&&y<=2099&&Number.isInteger(mo)&&mo>=0&&mo<12)reportDate=y+'-'+String(mo+1).padStart(2,'0')+'-01';
@@ -642,11 +648,11 @@ function businessSource(id,tool,r,meta,context){
     title=firstSource(r.machine,r.forklift,r.vehicle,r.plate,r.driver,r.equipment,syncId);
     quantity=sourceNumber(r.liters,r.litres,r.ltr,r.volume,r.qty,r.quantity);if(quantity!=null)unit='L';
   }else if(id==='exp.transportation'){
-    title=firstSource(r.vehicle,r.vehicleNo,r.plate,r.driver,r.destination,syncId);subtitle=sourceNote(r.origin,r.destination,r.purpose);
+    title=firstSource(r.vehicle,r.vehicleNo,r.plate,r.driver,r.destination,syncId);subtitle=sourceNote(r.origin,r.destination,r.routeType,r.purpose,r.reason);
     quantity=sourceNumber(r.distance,r.km,r.distanceKm);if(quantity!=null)unit='km';
   }else if(id==='exp.etc'){
-    title=firstSource(r.plaza,r.entry,r.exit,r.plate,r.vehicle,r.driver,syncId);subtitle=sourceNote(r.entry,r.exit,r.route);
-    amount=sourceNumber(r.amount,r.fee,r.total);currency=firstSource(r.currency,'USD');
+    title=firstSource(r.plaza,r.entry,r.exit,r.plate,r.vehicle,r.driver,syncId);subtitle=sourceNote(r.entry,r.exit,r.route,[r.from,r.to].filter(Boolean).join(' → '));
+    amount=sourceNumber(r.amount,r.fee,r.total,Number(r.charge)>0?r.charge:'',Number(r.topup)>0?r.topup:'');currency=firstSource(r.currency,'USD');
   }else if(id==='exp.expense'){
     title=firstSource(r.item,r.name,r.itemName,r.title,r.purpose,r.desc,r.category,syncId);
     amount=sourceNumber(r.amount,r.total,r.totalAmount,r.cost);currency=firstSource(r.currency,'USD');posted=amount!=null;
@@ -711,7 +717,7 @@ function adaptOriginalRows(id,packets){
       let r=item;
       if(id==='exp.receiving'||id==='exp.expense'){
         if(item.kind==='meta'||id==='exp.receiving'&&item.kind==='item')continue;
-        if(item.row&&sourceObjectRow(item.row))r={...item.row,_syncId:item._syncId,_k:item.kind,_deleted:deletedSource(item)||deletedSource(item.row)||item.kind==='deleted'};
+        if(item.row&&sourceObjectRow(item.row))r={...item.row,_syncId:item._syncId,_k:item.kind==='source'?firstSource(item.source,'expense'):item.kind,_deleted:deletedSource(item)||deletedSource(item.row)||item.kind==='deleted'};
       }
       if(id==='exp.damage'){
         const w=workflow.get(String(r.id));
@@ -1042,9 +1048,11 @@ async function readOriginalCache(id,range){
     const key=EXP_MOBILITY[id],v=await originalIDB('ga-exp-mobility-v1','state',[key]),s=v[key];
     return Array.isArray(s?.rows)&&s.rows.length?[originalPacket(key,s.rows)]:[];
   }
-  const k=GC_CACHE[id],d=k?get(k):null,tool=id.slice(3);
+  /* 2026-12-26 GASCheck 已把本機資料搬進 IndexedDB ac_gascheck_data_v1/kv（{key,value:JSON 字串}），先讀那裡，再退回 localStorage */
+  const gcKv=async keys=>{const v=await originalIDB('ac_gascheck_data_v1','kv',keys),o={};for(const kk of keys){const x=v[kk];if(x&&typeof x.value==='string'){try{o[kk]=JSON.parse(x.value);}catch{}}}return o;};
+  const k=GC_CACHE[id],kvVals=k?await gcKv([k,'vrt_th_z']):{},get2=kk=>kvVals[kk]??get(kk),d=k?get2(k):null,tool=id.slice(3);
   if(id==='gc.ehs'&&d)return [originalPacket(tool,['gate','internal','monthly'].flatMap(m=>sourceArray(d[m]).map(r=>({...r,module:m}))).concat(sourceArray(d.tombstones).map(r=>({...r,_deleted:true}))))];
-  if(Array.isArray(d))return [originalPacket(tool,d,id==='gc.temperature'?{zones:get('vrt_th_z')}:{})];
+  if(Array.isArray(d))return [originalPacket(tool,d,id==='gc.temperature'?{zones:get2('vrt_th_z')}:{})];
   if(Array.isArray(d?.records)){
     return [originalPacket(tool,d.records),...(id==='gc.dormitory'?['inspections','violations'].filter(m=>Array.isArray(d[m])).map(m=>originalPacket('dormitory_'+m,d[m])):[])];
   }
