@@ -695,6 +695,25 @@ function sourceMaintenancePackets(packet){
   }
   return [...groups.values()].map(r=>({...r,itemName:r.items?.join(' · ')||r.itemName}));
 }
+/* 2026-12-26 Paul：費用要去重。照 GA-EXP 費用中心 expDupSet 的規則（只在計算時不重複算，雲端原資料不動）：
+   ② 同一來源＋同一天＋同分類＋同品項＋同金額＋同用量，出現在不同檔案（或分頁）→ 只算筆數最多的那一個檔；
+   ③ 電／水同月同區域：分表「(n)」加起來＝總表（差 ≤2%）→ 分表不算。（① 舊 seed 費用單已整批不算） */
+function psjExpenseDupSet(rows){
+  const low=v=>String(v??'').trim().toLowerCase().replace(/[\s_\-\.\/()（）'’`,：:]/g,'');
+  const val=r=>{const n=Number(String(r.amount??r.estAmount??0).replace(/,/g,''));return Number.isFinite(n)?n:0;};
+  const cat=r=>{if(r.expenseCategory)return String(r.expenseCategory);const u=low([r.categoryLabel,r.category,r.sourceSheet].join(' ')),b=low([r.categoryLabel,r.category,r.sourceSheet,r.item,r.spec,r.purpose,r.dept].join(' '));
+    if(/electric|electricity|edc|អគ្គិសនី|電費|电费|用電|用电/.test(u)||/electricbill|electricitybill|edcbill|電費|电费|用電|用电/.test(b))return 'electricity';
+    if(/water|waterbill|ទឹក|水費|水费/.test(u)||/waterbill|水費|水费/.test(b))return 'water';return 'other';};
+  const area=r=>{const t=low([r.item,r.dept,r.location].join(' '));if(/factory|工廠|工厂|រោងចក្រ/.test(t))return 'factory';if(/expat|foreign|外籍/.test(t))return 'expat';if(/local|本地/.test(t))return 'local';return 'x:'+low(r.item||r.dept||'');};
+  const ym=r=>String(r.date||'').slice(0,7),det=r=>/\(\s*\d+\s*\)/.test(String(r.sourceSheet||''));
+  const dup=new Set(),live=rows.filter(r=>r&&!deletedSource(r)&&String(r._k||'')!=='txn'),g=new Map();
+  for(const r of live){const k=[r._k||'',String(r.date||'').slice(0,10),cat(r),low(r.item).replace(/\s+/g,' '),Math.round(val(r)*100),String(r.consumption??'')].join('|');if(!g.has(k))g.set(k,[]);g.get(k).push(r);}
+  for(const a of g.values()){if(a.length<2)continue;const by=new Map();for(const r of a){const f=low(r.sourceFile)+'#'+low(r.sourceSheet);if(!by.has(f))by.set(f,[]);by.get(f).push(r);}if(by.size<2)continue;
+    let best=null;for(const [f,list] of by)if(!best||list.length>by.get(best).length)best=f;for(const [f,list] of by)if(f!==best)list.forEach(r=>dup.add(r));}
+  const grp=new Map();for(const r of live){if(dup.has(r))continue;const c=cat(r);if(c!=='electricity'&&c!=='water')continue;const k=ym(r)+'|'+c+'|'+area(r);if(!grp.has(k))grp.set(k,[]);grp.get(k).push(r);}
+  for(const a of grp.values()){const d=a.filter(det),m=a.filter(r=>!det(r));if(!d.length||!m.length)continue;const sd=d.reduce((x,r)=>x+val(r),0),sm=m.reduce((x,r)=>x+val(r),0);if(Math.abs(sd-sm)<=Math.max(1,sm*0.02))d.forEach(r=>dup.add(r));}
+  return dup;
+}
 function adaptOriginalRows(id,packets){
   if(!Object.hasOwn(MODULE_MAP,id))return {rows:[],omitted:0};
   const revisions=new Map(),candidates=new Map(),catalog=new Map(),workflow=new Map();let omitted=0;
@@ -736,7 +755,9 @@ function adaptOriginalRows(id,packets){
   }
   for(const [k,v] of revisions)if(!deletedSource(v.r))candidates.set(k,v);
   const out=new Map();
+  const expDup=id==='exp.expense'?psjExpenseDupSet([...candidates.values()].map(v=>v.r)):null;
   for(const {r,tool,meta} of candidates.values()){
+    if(expDup&&expDup.has(r))continue;
     const projected=businessSource(id,tool,r,meta,context);
     if(projected===false){omitted++;continue;}
     for(const row of Array.isArray(projected)?projected:projected?[projected]:[]){
